@@ -39,10 +39,10 @@
                                 <td>{{$data->divisi->name}}</td>
                                 <td>{{$data->invoice}}</td>
                                 <td>{{$data->customer->name ?? '-'}}</td>
-                                <td class="text-center">{{$data->total_item}}</td>
-                                <td>{{formatRupiah($data->nominal_in)}}</td>
-                                <td>{{formatRupiah($data->total_price)}}</td>
-                                <td>{{formatRupiah($data->pay)}}</td>
+                                <td class="text-center" data-value="{{ (float) $data->total_item }}" data-order="{{ (float) $data->total_item }}">{{ $data->total_item }}</td>
+                                <td data-value="{{ (float) $data->nominal_in }}" data-order="{{ (float) $data->nominal_in }}">{{ formatRupiah($data->nominal_in) }}</td>
+                                <td data-value="{{ (float) $data->total_price }}" data-order="{{ (float) $data->total_price }}">{{ formatRupiah($data->total_price) }}</td>
+                                <td data-value="{{ (float) $data->pay }}" data-order="{{ (float) $data->pay }}">{{ formatRupiah($data->pay) }}</td>
                                 <td>{{$data->user->name}}</td>
                                 <td>
                                     <button class="btn btn-dnd lni lni-files btn-sm" data-bs-toggle="modal"
@@ -56,172 +56,172 @@
                                             data-bs-placement="top" title="Print Invoice">
                                     </button>
                                     @include('manager.sale.invoice')
-{{--                                    <button class="btn btn-warning lni lni-dollar btn-sm" data-bs-toggle="modal"--}}
-{{--                                            data-bs-target="#examplemodal{{$data->id}}" data-bs-tool="tooltip"--}}
-{{--                                            data-bs-placement="top" title="Bayar">--}}
-{{--                                    </button>--}}
-{{--                                    <div class="modal fade" id="examplemodal{{$data->id}}" tabindex="-1"--}}
-{{--                                         aria-hidden="true">--}}
-{{--                                        <div class="modal-dialog">--}}
-{{--                                            <div class="modal-content">--}}
-{{--                                                <div class="modal-header">--}}
-{{--                                                    <h5 class="modal-title">Pembayaran</h5>--}}
-{{--                                                    <button type="button" class="btn-close" data-bs-dismiss="modal"--}}
-{{--                                                            aria-label="Close"></button>--}}
-{{--                                                </div>--}}
-{{--                                                <form action="{{route('manager.sale.bayar', $data->id)}}" method="POST">--}}
-{{--                                                    @csrf--}}
-{{--                                                    @method('PUT')--}}
-{{--                                                    <div class="modal-body">--}}
-{{--                                                        <div class="row mb-3">--}}
-{{--                                                            <label for="input42" class="col-sm-3 col-form-label"><i--}}
-{{--                                                                    class="text-danger">*</i> Uang Masuk</label>--}}
-{{--                                                            <div class="col-sm-9">--}}
-{{--                                                                <div class="position-relative input-icon">--}}
-{{--                                                                    <input type="hidden" id="nominal_in_value_{{$data->id}}"--}}
-{{--                                                                           value="{{ $data->nominal_in }}">--}}
-{{--                                                                    <input type="text" class="form-control"--}}
-{{--                                                                           id="nominal_in_{{$data->id}}" name="nominal_in"--}}
-{{--                                                                           value="{{ formatRupiah($data->nominal_in) }}"--}}
-{{--                                                                           readonly>--}}
-{{--                                                                    <span--}}
-{{--                                                                        class="position-absolute top-50 translate-middle-y"><i--}}
-{{--                                                                            class='bx bx-dollar'></i></span>--}}
-{{--                                                                </div>--}}
-{{--                                                            </div>--}}
-{{--                                                        </div>--}}
-{{--                                                        <div class="row mb-3">--}}
-{{--                                                            <label for="input42" class="col-sm-3 col-form-label"><i--}}
-{{--                                                                    class="text-danger">*</i> Pay Debts</label>--}}
-{{--                                                            <div class="col-sm-9">--}}
-{{--                                                                <div class="position-relative input-icon">--}}
-{{--                                                                    <input type="text" class="form-control"--}}
-{{--                                                                           name="pay_debts" id="pay_debts_{{$data->id}}"--}}
-{{--                                                                           onkeyup="formatRupiah2(this)">--}}
-{{--                                                                    <span--}}
-{{--                                                                        class="position-absolute top-50 translate-middle-y"><i--}}
-{{--                                                                            class='bx bx-money'></i></span>--}}
-{{--                                                                </div>--}}
-{{--                                                            </div>--}}
-{{--                                                        </div>--}}
-{{--                                                        <div class="row mb-3">--}}
-{{--                                                            <label for="input42" class="col-sm-3 col-form-label">--}}
-{{--                                                                Biaya Admin--}}
-{{--                                                            </label>--}}
-{{--                                                            <div class="col-sm-9">--}}
-{{--                                                                <div class="position-relative input-icon">--}}
-{{--                                                                    <input type="text" class="form-control"--}}
-{{--                                                                           name="admin_fee" id="admin_fee{{$data->id}}"--}}
-{{--                                                                           onkeyup="formatRupiah2(this)" value="{{ rupiah($data->admin_fee) }}">--}}
-{{--                                                                    <span--}}
-{{--                                                                        class="position-absolute top-50 translate-middle-y"><i--}}
-{{--                                                                            class='bx bx-money'></i></span>--}}
-{{--                                                                </div>--}}
-{{--                                                            </div>--}}
-{{--                                                        </div>--}}
-{{--                                                        <div class="row mb-3">--}}
-{{--                                                            <label for="input42" class="col-sm-3 col-form-label">--}}
-{{--                                                                Diskon--}}
-{{--                                                            </label>--}}
-{{--                                                            <div class="col-sm-9">--}}
-{{--                                                                <div class="position-relative input-icon">--}}
-{{--                                                                    <input type="text" class="form-control"--}}
-{{--                                                                           name="diskon" id="diskon{{$data->id}}"--}}
-{{--                                                                           onkeyup="formatRupiah2(this)" value="{{ rupiah($data->diskon) }}">--}}
-{{--                                                                    <span--}}
-{{--                                                                        class="position-absolute top-50 translate-middle-y"><i--}}
-{{--                                                                            class='bx bx-money'></i></span>--}}
-{{--                                                                </div>--}}
-{{--                                                            </div>--}}
-{{--                                                        </div>--}}
-{{--                                                        <div class="row mb-3">--}}
-{{--                                                            <label for="input42" class="col-sm-3 col-form-label">--}}
-{{--                                                                Fee--}}
-{{--                                                            </label>--}}
-{{--                                                            <div class="col-sm-9">--}}
-{{--                                                                <div class="position-relative input-icon">--}}
-{{--                                                                    <input type="text" class="form-control"--}}
-{{--                                                                           name="fee" id="fee{{$data->id}}"--}}
-{{--                                                                           onkeyup="formatRupiah2(this)" value="{{ rupiah($data->fee) }}">--}}
-{{--                                                                    <span--}}
-{{--                                                                        class="position-absolute top-50 translate-middle-y"><i--}}
-{{--                                                                            class='bx bx-money'></i></span>--}}
-{{--                                                                </div>--}}
-{{--                                                            </div>--}}
-{{--                                                        </div>--}}
-{{--                                                        <div class="row mb-3">--}}
-{{--                                                            <label for="input42" class="col-sm-3 col-form-label"><i--}}
-{{--                                                                    class="text-danger">*</i> Date</label>--}}
-{{--                                                            <div class="col-sm-9">--}}
-{{--                                                                <div class="position-relative input-icon">--}}
-{{--                                                                    <input type="text" class="form-control datepicker"--}}
-{{--                                                                           name="date_pay" id="input42">--}}
-{{--                                                                    <span--}}
-{{--                                                                        class="position-absolute top-50 translate-middle-y"><i--}}
-{{--                                                                            class='bx bx-calendar'></i></span>--}}
-{{--                                                                </div>--}}
-{{--                                                            </div>--}}
-{{--                                                        </div>--}}
-{{--                                                        <div class="row mb-3" id="bankField_{{$data->id}}">--}}
-{{--                                                            <label for="input42"--}}
-{{--                                                                   class="col-sm-3 col-form-label">Bank</label>--}}
-{{--                                                            <div class="col-sm-9">--}}
-{{--                                                                <div class="input-group mb-3">--}}
-{{--                                                                    <div class="input-group-text"><i--}}
-{{--                                                                            class="bx bx-credit-card"></i></div>--}}
-{{--                                                                    <select class="form-select" id="single-select-field"--}}
-{{--                                                                            name="bank_id"--}}
-{{--                                                                            data-placeholder="-- Nama Bank --">--}}
-{{--                                                                        <option></option>--}}
-{{--                                                                        @foreach($bank as $banks)--}}
-{{--                                                                            <option--}}
-{{--                                                                                value="{{$banks->id}}">{{$banks->name}}--}}
-{{--                                                                                ({{$banks->code}})--}}
-{{--                                                                            </option>--}}
-{{--                                                                        @endforeach--}}
-{{--                                                                    </select>--}}
-{{--                                                                </div>--}}
-{{--                                                            </div>--}}
-{{--                                                        </div>--}}
-{{--                                                        <div class="row mb-3" id="penerimaField_{{$data->id}}">--}}
-{{--                                                            <label for="input42" class="col-sm-3 col-form-label">Penerima</label>--}}
-{{--                                                            <div class="col-sm-9">--}}
-{{--                                                                <div class="position-relative input-icon">--}}
-{{--                                                                    <input type="text" class="form-control"--}}
-{{--                                                                           name="penerima" id="penerima_{{$data->id}}">--}}
-{{--                                                                    <span class="position-absolute top-50 translate-middle-y"><i--}}
-{{--                                                                            class='bx bx-user'></i></span>--}}
-{{--                                                                </div>--}}
-{{--                                                            </div>--}}
-{{--                                                        </div>--}}
-{{--                                                        <div class="row mb-3">--}}
-{{--                                                            <label for="input42" class="col-sm-3 col-form-label"><i--}}
-{{--                                                                    class="text-danger"></i> </label>--}}
-{{--                                                            <div class="col-sm-9">--}}
-{{--                                                                <div class="position-relative input-icon">--}}
-{{--                                                                    <input type="checkbox" class="form-check"--}}
-{{--                                                                           id="lainya_{{$data->id}}">--}}
-{{--                                                                    <span class="position-absolute top-50 translate-middle-y ms-1"> Lainya</span>--}}
-{{--                                                                </div>--}}
-{{--                                                            </div>--}}
-{{--                                                        </div>--}}
-{{--                                                        <div class="row mb-3" id="descriptionField">--}}
-{{--                                                            <label for="input42"--}}
-{{--                                                                   class="col-sm-3 col-form-label"></label>--}}
-{{--                                                            <div class="col-sm-9">--}}
-{{--                                                                <textarea id="description_{{$data->id}}" type="text"--}}
-{{--                                                                          class="form-control" name="description"--}}
-{{--                                                                          placeholder="Isi Lainya pembayaran melalui apa?"></textarea>--}}
-{{--                                                            </div>--}}
-{{--                                                        </div>--}}
-{{--                                                    </div>--}}
-{{--                                                    <div class="modal-footer">--}}
-{{--                                                        <button class="btn btn-primary" id="bayarbutton">Save</button>--}}
-{{--                                                    </div>--}}
-{{--                                                </form>--}}
-{{--                                            </div>--}}
-{{--                                        </div>--}}
-{{--                                    </div>--}}
+                                    {{--                                    <button class="btn btn-warning lni lni-dollar btn-sm" data-bs-toggle="modal"--}}
+                                    {{--                                            data-bs-target="#examplemodal{{$data->id}}" data-bs-tool="tooltip"--}}
+                                    {{--                                            data-bs-placement="top" title="Bayar">--}}
+                                    {{--                                    </button>--}}
+                                    {{--                                    <div class="modal fade" id="examplemodal{{$data->id}}" tabindex="-1"--}}
+                                    {{--                                         aria-hidden="true">--}}
+                                    {{--                                        <div class="modal-dialog">--}}
+                                    {{--                                            <div class="modal-content">--}}
+                                    {{--                                                <div class="modal-header">--}}
+                                    {{--                                                    <h5 class="modal-title">Pembayaran</h5>--}}
+                                    {{--                                                    <button type="button" class="btn-close" data-bs-dismiss="modal"--}}
+                                    {{--                                                            aria-label="Close"></button>--}}
+                                    {{--                                                </div>--}}
+                                    {{--                                                <form action="{{route('manager.sale.bayar', $data->id)}}" method="POST">--}}
+                                    {{--                                                    @csrf--}}
+                                    {{--                                                    @method('PUT')--}}
+                                    {{--                                                    <div class="modal-body">--}}
+                                    {{--                                                        <div class="row mb-3">--}}
+                                    {{--                                                            <label for="input42" class="col-sm-3 col-form-label"><i--}}
+                                    {{--                                                                    class="text-danger">*</i> Uang Masuk</label>--}}
+                                    {{--                                                            <div class="col-sm-9">--}}
+                                    {{--                                                                <div class="position-relative input-icon">--}}
+                                    {{--                                                                    <input type="hidden" id="nominal_in_value_{{$data->id}}"--}}
+                                    {{--                                                                           value="{{ $data->nominal_in }}">--}}
+                                    {{--                                                                    <input type="text" class="form-control"--}}
+                                    {{--                                                                           id="nominal_in_{{$data->id}}" name="nominal_in"--}}
+                                    {{--                                                                           value="{{ formatRupiah($data->nominal_in) }}"--}}
+                                    {{--                                                                           readonly>--}}
+                                    {{--                                                                    <span--}}
+                                    {{--                                                                        class="position-absolute top-50 translate-middle-y"><i--}}
+                                    {{--                                                                            class='bx bx-dollar'></i></span>--}}
+                                    {{--                                                                </div>--}}
+                                    {{--                                                            </div>--}}
+                                    {{--                                                        </div>--}}
+                                    {{--                                                        <div class="row mb-3">--}}
+                                    {{--                                                            <label for="input42" class="col-sm-3 col-form-label"><i--}}
+                                    {{--                                                                    class="text-danger">*</i> Pay Debts</label>--}}
+                                    {{--                                                            <div class="col-sm-9">--}}
+                                    {{--                                                                <div class="position-relative input-icon">--}}
+                                    {{--                                                                    <input type="text" class="form-control"--}}
+                                    {{--                                                                           name="pay_debts" id="pay_debts_{{$data->id}}"--}}
+                                    {{--                                                                           onkeyup="formatRupiah2(this)">--}}
+                                    {{--                                                                    <span--}}
+                                    {{--                                                                        class="position-absolute top-50 translate-middle-y"><i--}}
+                                    {{--                                                                            class='bx bx-money'></i></span>--}}
+                                    {{--                                                                </div>--}}
+                                    {{--                                                            </div>--}}
+                                    {{--                                                        </div>--}}
+                                    {{--                                                        <div class="row mb-3">--}}
+                                    {{--                                                            <label for="input42" class="col-sm-3 col-form-label">--}}
+                                    {{--                                                                Biaya Admin--}}
+                                    {{--                                                            </label>--}}
+                                    {{--                                                            <div class="col-sm-9">--}}
+                                    {{--                                                                <div class="position-relative input-icon">--}}
+                                    {{--                                                                    <input type="text" class="form-control"--}}
+                                    {{--                                                                           name="admin_fee" id="admin_fee{{$data->id}}"--}}
+                                    {{--                                                                           onkeyup="formatRupiah2(this)" value="{{ rupiah($data->admin_fee) }}">--}}
+                                    {{--                                                                    <span--}}
+                                    {{--                                                                        class="position-absolute top-50 translate-middle-y"><i--}}
+                                    {{--                                                                            class='bx bx-money'></i></span>--}}
+                                    {{--                                                                </div>--}}
+                                    {{--                                                            </div>--}}
+                                    {{--                                                        </div>--}}
+                                    {{--                                                        <div class="row mb-3">--}}
+                                    {{--                                                            <label for="input42" class="col-sm-3 col-form-label">--}}
+                                    {{--                                                                Diskon--}}
+                                    {{--                                                            </label>--}}
+                                    {{--                                                            <div class="col-sm-9">--}}
+                                    {{--                                                                <div class="position-relative input-icon">--}}
+                                    {{--                                                                    <input type="text" class="form-control"--}}
+                                    {{--                                                                           name="diskon" id="diskon{{$data->id}}"--}}
+                                    {{--                                                                           onkeyup="formatRupiah2(this)" value="{{ rupiah($data->diskon) }}">--}}
+                                    {{--                                                                    <span--}}
+                                    {{--                                                                        class="position-absolute top-50 translate-middle-y"><i--}}
+                                    {{--                                                                            class='bx bx-money'></i></span>--}}
+                                    {{--                                                                </div>--}}
+                                    {{--                                                            </div>--}}
+                                    {{--                                                        </div>--}}
+                                    {{--                                                        <div class="row mb-3">--}}
+                                    {{--                                                            <label for="input42" class="col-sm-3 col-form-label">--}}
+                                    {{--                                                                Fee--}}
+                                    {{--                                                            </label>--}}
+                                    {{--                                                            <div class="col-sm-9">--}}
+                                    {{--                                                                <div class="position-relative input-icon">--}}
+                                    {{--                                                                    <input type="text" class="form-control"--}}
+                                    {{--                                                                           name="fee" id="fee{{$data->id}}"--}}
+                                    {{--                                                                           onkeyup="formatRupiah2(this)" value="{{ rupiah($data->fee) }}">--}}
+                                    {{--                                                                    <span--}}
+                                    {{--                                                                        class="position-absolute top-50 translate-middle-y"><i--}}
+                                    {{--                                                                            class='bx bx-money'></i></span>--}}
+                                    {{--                                                                </div>--}}
+                                    {{--                                                            </div>--}}
+                                    {{--                                                        </div>--}}
+                                    {{--                                                        <div class="row mb-3">--}}
+                                    {{--                                                            <label for="input42" class="col-sm-3 col-form-label"><i--}}
+                                    {{--                                                                    class="text-danger">*</i> Date</label>--}}
+                                    {{--                                                            <div class="col-sm-9">--}}
+                                    {{--                                                                <div class="position-relative input-icon">--}}
+                                    {{--                                                                    <input type="text" class="form-control datepicker"--}}
+                                    {{--                                                                           name="date_pay" id="input42">--}}
+                                    {{--                                                                    <span--}}
+                                    {{--                                                                        class="position-absolute top-50 translate-middle-y"><i--}}
+                                    {{--                                                                            class='bx bx-calendar'></i></span>--}}
+                                    {{--                                                                </div>--}}
+                                    {{--                                                            </div>--}}
+                                    {{--                                                        </div>--}}
+                                    {{--                                                        <div class="row mb-3" id="bankField_{{$data->id}}">--}}
+                                    {{--                                                            <label for="input42"--}}
+                                    {{--                                                                   class="col-sm-3 col-form-label">Bank</label>--}}
+                                    {{--                                                            <div class="col-sm-9">--}}
+                                    {{--                                                                <div class="input-group mb-3">--}}
+                                    {{--                                                                    <div class="input-group-text"><i--}}
+                                    {{--                                                                            class="bx bx-credit-card"></i></div>--}}
+                                    {{--                                                                    <select class="form-select" id="single-select-field"--}}
+                                    {{--                                                                            name="bank_id"--}}
+                                    {{--                                                                            data-placeholder="-- Nama Bank --">--}}
+                                    {{--                                                                        <option></option>--}}
+                                    {{--                                                                        @foreach($bank as $banks)--}}
+                                    {{--                                                                            <option--}}
+                                    {{--                                                                                value="{{$banks->id}}">{{$banks->name}}--}}
+                                    {{--                                                                                ({{$banks->code}})--}}
+                                    {{--                                                                            </option>--}}
+                                    {{--                                                                        @endforeach--}}
+                                    {{--                                                                    </select>--}}
+                                    {{--                                                                </div>--}}
+                                    {{--                                                            </div>--}}
+                                    {{--                                                        </div>--}}
+                                    {{--                                                        <div class="row mb-3" id="penerimaField_{{$data->id}}">--}}
+                                    {{--                                                            <label for="input42" class="col-sm-3 col-form-label">Penerima</label>--}}
+                                    {{--                                                            <div class="col-sm-9">--}}
+                                    {{--                                                                <div class="position-relative input-icon">--}}
+                                    {{--                                                                    <input type="text" class="form-control"--}}
+                                    {{--                                                                           name="penerima" id="penerima_{{$data->id}}">--}}
+                                    {{--                                                                    <span class="position-absolute top-50 translate-middle-y"><i--}}
+                                    {{--                                                                            class='bx bx-user'></i></span>--}}
+                                    {{--                                                                </div>--}}
+                                    {{--                                                            </div>--}}
+                                    {{--                                                        </div>--}}
+                                    {{--                                                        <div class="row mb-3">--}}
+                                    {{--                                                            <label for="input42" class="col-sm-3 col-form-label"><i--}}
+                                    {{--                                                                    class="text-danger"></i> </label>--}}
+                                    {{--                                                            <div class="col-sm-9">--}}
+                                    {{--                                                                <div class="position-relative input-icon">--}}
+                                    {{--                                                                    <input type="checkbox" class="form-check"--}}
+                                    {{--                                                                           id="lainya_{{$data->id}}">--}}
+                                    {{--                                                                    <span class="position-absolute top-50 translate-middle-y ms-1"> Lainya</span>--}}
+                                    {{--                                                                </div>--}}
+                                    {{--                                                            </div>--}}
+                                    {{--                                                        </div>--}}
+                                    {{--                                                        <div class="row mb-3" id="descriptionField">--}}
+                                    {{--                                                            <label for="input42"--}}
+                                    {{--                                                                   class="col-sm-3 col-form-label"></label>--}}
+                                    {{--                                                            <div class="col-sm-9">--}}
+                                    {{--                                                                <textarea id="description_{{$data->id}}" type="text"--}}
+                                    {{--                                                                          class="form-control" name="description"--}}
+                                    {{--                                                                          placeholder="Isi Lainya pembayaran melalui apa?"></textarea>--}}
+                                    {{--                                                            </div>--}}
+                                    {{--                                                        </div>--}}
+                                    {{--                                                    </div>--}}
+                                    {{--                                                    <div class="modal-footer">--}}
+                                    {{--                                                        <button class="btn btn-primary" id="bayarbutton">Save</button>--}}
+                                    {{--                                                    </div>--}}
+                                    {{--                                                </form>--}}
+                                    {{--                                            </div>--}}
+                                    {{--                                        </div>--}}
+                                    {{--                                    </div>--}}
                                     <a href="{{route('manager.sale.edit', $data->id)}}"
                                        class="btn btn-warning btn-sm lni lni-pencil" data-bs-tool="tooltip"
                                        data-bs-placement="top" title="Edit Transaksi"></a>
@@ -237,6 +237,7 @@
                         @endif
                     @endforeach
                     </tbody>
+                    <tfoot class="table-light"><tr><th></th><th></th><th></th><th></th><th class="text-end">TOTAL</th><th></th><th></th><th></th><th></th><th></th><th></th></tr></tfoot>
                 </table>
             </div>
         </div>
@@ -377,9 +378,9 @@
                                 <td>{{$data->divisi->name}}</td>
                                 <td>{{$data->invoice}}</td>
                                 <td>{{$data->customer->name ?? '-'}}</td>
-                                <td class="text-center">{{$data->total_item}}</td>
-                                <td>{{formatRupiah($data->total_price)}}</td>
-                                <td>{{formatRupiah($data->pay)}}</td>
+                                <td class="text-center" data-value="{{ (float) $data->total_item }}" data-order="{{ (float) $data->total_item }}">{{ $data->total_item }}</td>
+                                <td data-value="{{ (float) $data->total_price }}" data-order="{{ (float) $data->total_price }}">{{ formatRupiah($data->total_price) }}</td>
+                                <td data-value="{{ (float) $data->pay }}" data-order="{{ (float) $data->pay }}">{{ formatRupiah($data->pay) }}</td>
                                 <td>{{$data->user->name}}</td>
                                 <td>
                                     <button class="btn btn-dnd lni lni-files btn-sm" data-bs-toggle="modal"
@@ -392,16 +393,16 @@
                                             data-bs-target="#exampleLargeModal{{$data->id}}" data-bs-tool="tooltip"
                                             data-bs-placement="top" title="Print Invoice">
                                     </button>
-{{--                                    <button type="button"--}}
-{{--                                            class="btn btn-success btn-sm btn-edit-fee lni lni-dollar"--}}
-{{--                                            data-bs-toggle="modal"--}}
-{{--                                            data-bs-target="#feeModal"--}}
-{{--                                            data-id="{{ $data->id }}"--}}
-{{--                                            data-invoice="{{ $data->invoice }}"--}}
-{{--                                            data-fee="{{ $data->fee ?? 0 }}"--}}
-{{--                                            data-bs-tool="tooltip"--}}
-{{--                                            data-bs-placement="top" title="Edit Fee">--}}
-{{--                                    </button>--}}
+                                    {{--                                    <button type="button"--}}
+                                    {{--                                            class="btn btn-success btn-sm btn-edit-fee lni lni-dollar"--}}
+                                    {{--                                            data-bs-toggle="modal"--}}
+                                    {{--                                            data-bs-target="#feeModal"--}}
+                                    {{--                                            data-id="{{ $data->id }}"--}}
+                                    {{--                                            data-invoice="{{ $data->invoice }}"--}}
+                                    {{--                                            data-fee="{{ $data->fee ?? 0 }}"--}}
+                                    {{--                                            data-bs-tool="tooltip"--}}
+                                    {{--                                            data-bs-placement="top" title="Edit Fee">--}}
+                                    {{--                                    </button>--}}
                                     @include('manager.sale.invoice')
                                     <a href="{{route('manager.sale.edit', $data->id)}}"
                                        class="btn btn-warning btn-sm lni lni-pencil" data-bs-tool="tooltip"
@@ -420,6 +421,7 @@
                         @endif
                     @endforeach
                     </tbody>
+                    <tfoot class="table-light"><tr><th></th><th></th><th></th><th></th><th class="text-end">TOTAL</th><th></th><th></th><th></th><th></th><th></th></tr></tfoot>
                 </table>
             </div>
         </div>
@@ -678,42 +680,175 @@
 
         });
     </script>
-    <script>
-        $(document).ready(function () {
-            var table = $('#excel').DataTable({
-                lengthChange: false,
-                buttons: ['excel'],
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
+    <script>
+        // ==========================================================
+        // TOTAL DI BAWAH TABEL + EXPORT EXCEL (angka asli, bisa di-SUM)
+        // ==========================================================
+        function formatRp(n) {
+            return 'Rp. ' + Math.round(n || 0).toLocaleString('id-ID');
+        }
+
+        function formatQty(n) {
+            return Math.round(n || 0).toLocaleString('id-ID');
+        }
+
+        function toNumber(v) {
+            var n = Number(v);
+            return isNaN(n) ? 0 : n;
+        }
+
+        function initSaleTable(cfg) {
+
+            var table = $('#' + cfg.id).DataTable($.extend({
+                // Total mengikuti baris yang lolos pencarian (semua halaman)
+                footerCallback: function () {
+                    var api = this.api();
+
+                    cfg.sumCols.forEach(function (idx) {
+                        var total = 0;
+
+                        api.column(idx, {search: 'applied'}).nodes().each(function (node) {
+                            total += parseFloat(node.getAttribute('data-value')) || 0;
+                        });
+
+                        $(api.column(idx).footer()).text(
+                            cfg.qtyCols.indexOf(idx) !== -1 ? formatQty(total) : formatRp(total)
+                        );
+                    });
+                }
+            }, cfg.options || {}));
+
+            // Nomor urut otomatis mengikuti sorting / pencarian
+            table.on('order.dt search.dt', function () {
+                let i = 1;
+                table.cells(null, 0, {search: 'applied', order: 'applied'}).every(function () {
+                    this.data(i++);
+                });
+            }).draw();
+
+            // Tombol export
+            var btn = $('<button type="button" class="btn btn-success btn-sm">' +
+                '<i class="bx bx-spreadsheet me-1"></i> Export Excel</button>');
+
+            $('#' + cfg.id + '_wrapper').before(
+                $('<div class="d-flex justify-content-end mb-2"></div>').append(btn)
+            );
+
+            btn.on('click', function () {
+
+                if (typeof XLSX === 'undefined') {
+                    alert('Library Excel belum berhasil dimuat.');
+                    return;
+                }
+
+                var ncol = cfg.labels.length;
+                var rows = [];
+
+                table.rows({search: 'applied', order: 'applied'}).nodes().each(function (tr) {
+                    var tds = $(tr).find('> td');
+                    var row = [];
+
+                    for (var c = 0; c < ncol; c++) {
+                        if (c === 0) {
+                            row.push(rows.length + 1);
+                        } else if (cfg.sumCols.indexOf(c) !== -1) {
+                            row.push(toNumber(tds.eq(c).attr('data-value')));
+                        } else {
+                            row.push(tds.eq(c).text().replace(/\s+/g, ' ').trim());
+                        }
+                    }
+
+                    rows.push(row);
+                });
+
+                var data = [[cfg.title], [], cfg.labels.slice()];
+                var firstData = data.length;          // 0-based
+
+                rows.forEach(function (r) { data.push(r); });
+
+                var lastData = data.length - 1;       // 0-based
+                var totalRow = data.length;
+
+                var totalArr = new Array(ncol).fill('');
+                totalArr[cfg.sumCols[0] - 1] = 'TOTAL';
+                data.push(totalArr);
+
+                var ws = XLSX.utils.aoa_to_sheet(data);
+
+                // Paksa kolom nominal menjadi angka + format ribuan
+                rows.forEach(function (r, i) {
+                    cfg.sumCols.forEach(function (c) {
+                        ws[XLSX.utils.encode_cell({r: firstData + i, c: c})] =
+                            {t: 'n', v: r[c], z: '#,##0'};
+                    });
+                });
+
+                // Baris total memakai rumus SUM asli Excel
+                cfg.sumCols.forEach(function (c) {
+                    var sum = 0;
+                    rows.forEach(function (r) { sum += r[c]; });
+
+                    var col = XLSX.utils.encode_col(c);
+                    var cell = {t: 'n', v: sum, z: '#,##0'};
+
+                    if (rows.length) {
+                        cell.f = 'SUM(' + col + (firstData + 1) + ':' + col + (lastData + 1) + ')';
+                    }
+
+                    ws[XLSX.utils.encode_cell({r: totalRow, c: c})] = cell;
+                });
+
+                ws['!ref'] = XLSX.utils.encode_range({
+                    s: {r: 0, c: 0},
+                    e: {r: totalRow, c: ncol - 1}
+                });
+
+                ws['!cols'] = cfg.labels.map(function (l, i) {
+                    return {wch: cfg.sumCols.indexOf(i) !== -1 ? 16 : (i === 0 ? 6 : 20)};
+                });
+
+                var wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, 'Transaksi');
+
+                var d = new Date();
+                var stamp = d.getFullYear() +
+                    String(d.getMonth() + 1).padStart(2, '0') +
+                    String(d.getDate()).padStart(2, '0');
+
+                XLSX.writeFile(wb, cfg.fileName + '-' + stamp + '.xlsx');
             });
 
-            table.buttons().container()
-                .appendTo('#excel_wrapper .col-md-6:eq(0)');
-            table.on('order.dt search.dt', function () {
-                let i = 1;
-                table.cells(null, 0, {search: 'applied', order: 'applied'}).every(function (cell) {
-                    this.data(i++);
-                });
-            }).draw();
-        });
+            return table;
+        }
     </script>
-    <script>
-        $(document).ready(function () {
-            $('#transaction').DataTable();
-        });
-    </script>
-    <script>
-        $(document).ready(function () {
-            var table = $('#transaction').DataTable();
 
-            // Mengurutkan ulang nomor saat tabel diurutkan atau difilter
-            table.on('order.dt search.dt', function () {
-                let i = 1;
-                table.cells(null, 0, {search: 'applied', order: 'applied'}).every(function (cell) {
-                    this.data(i++);
-                });
-            }).draw();
+    <script>
+        $(document).ready(function () {
+            initSaleTable({
+                id: 'excel',
+                title: 'LAPORAN TRANSAKSI AKTIF',
+                fileName: 'Transaksi-Aktif',
+                qtyCols: [5],
+                sumCols: [5, 6, 7, 8],
+                labels: ['No','Tanggal','Divisi','Invoice','Customer','Total Item','Uang Masuk','Total Harga','Bayar','Kasir'],
+                options: {lengthChange: false}
+            });
+
+            initSaleTable({
+                id: 'transaction',
+                title: 'LAPORAN TRANSAKSI SELESAI',
+                fileName: 'Transaksi-Selesai',
+                qtyCols: [5],
+                sumCols: [5, 6, 7],
+                labels: ['No','Tanggal','Divisi','Invoice','Customer','Total Item','Total Harga','Bayar','Kasir'],
+                options: {}
+            });
+
         });
     </script>
+
     <script>
         $(document).ready(function () {
             // Inisialisasi Select2 setelah modal dibuka
