@@ -153,6 +153,21 @@ class CicilanController extends Controller
 
         /*
         |--------------------------------------------------------------------------
+        | TOTAL TAGIHAN & TOTAL SUDAH BAYAR (hasil filter)
+        |--------------------------------------------------------------------------
+        */
+
+        $totalTagihan = $sales->sum(function ($sale) {
+            return (float) ($sale->pay ?? 0);
+        });
+
+        $totalSudahBayar = $sales->sum(function ($sale) {
+            return (float) ($sale->debt_sum_pay_debts ?? 0);
+        });
+
+
+        /*
+        |--------------------------------------------------------------------------
         | LIST TAHUN
         |--------------------------------------------------------------------------
         */
@@ -186,7 +201,9 @@ class CicilanController extends Controller
                 'divisiId',
                 'tahunList',
                 'divisiList',
-                'totalPiutang'
+                'totalPiutang',
+                'totalTagihan',
+                'totalSudahBayar'
             )
         );
     }

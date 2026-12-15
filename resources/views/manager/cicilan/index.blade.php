@@ -460,30 +460,35 @@
 
                     <tbody>
 
-                    @forelse ($sales as $sale)
+                    @foreach ($sales as $sale)
 
                         @php
 
-                            $totalTagihan =
+                            $rowTagihan =
                                 (float) ($sale->pay ?? 0);
 
-                            $sudahBayar =
+                            $rowBayar =
                                 (float) (
                                     $sale->debt_sum_pay_debts ?? 0
                                 );
 
-                            $sisaPiutang = max(
+                            $rowSisa = max(
                                 0,
-                                $totalTagihan - $sudahBayar
+                                $rowTagihan - $rowBayar
                             );
 
-                            $isLunas =
-                                $sisaPiutang <= 0;
+                            $rowLunas =
+                                $rowSisa <= 0;
 
                         @endphp
 
 
-                        <tr>
+                        <tr
+                            data-tanggal="{{ tanggal($sale->created_at) }}"
+                            data-invoice="{{ $sale->invoice ?? '-' }}"
+                            data-customer="{{ $sale->customer->name ?? '-' }}"
+                            data-divisi="{{ $sale->divisi->name ?? '-' }}"
+                            data-status="{{ $rowLunas ? 'Lunas' : 'Belum Lunas' }}">
 
                             {{-- NO --}}
                             <td class="text-center">
@@ -580,11 +585,11 @@
 
 
                             {{-- TOTAL TAGIHAN --}}
-                            <td class="text-end">
+                            <td class="text-end" data-value="{{ $rowTagihan }}">
 
                                 Rp
                                 {{ number_format(
-                                    $totalTagihan,
+                                    $rowTagihan,
                                     0,
                                     ',',
                                     '.'
@@ -594,11 +599,11 @@
 
 
                             {{-- SUDAH BAYAR --}}
-                            <td class="text-end">
+                            <td class="text-end" data-value="{{ $rowBayar }}">
 
                                 Rp
                                 {{ number_format(
-                                    $sudahBayar,
+                                    $rowBayar,
                                     0,
                                     ',',
                                     '.'
@@ -608,9 +613,9 @@
 
 
                             {{-- SISA PIUTANG --}}
-                            <td class="text-end">
+                            <td class="text-end" data-value="{{ $rowSisa }}">
 
-                                @if ($isLunas)
+                                @if ($rowLunas)
 
                                     <span class="text-success fw-bold">
 
@@ -624,7 +629,7 @@
 
                                             Rp
                                             {{ number_format(
-                                                $sisaPiutang,
+                                                $rowSisa,
                                                 0,
                                                 ',',
                                                 '.'
@@ -640,7 +645,7 @@
                             {{-- STATUS --}}
                             <td class="text-center">
 
-                                @if ($isLunas)
+                                @if ($rowLunas)
 
                                     <span class="badge bg-success">
 
@@ -683,36 +688,24 @@
 
                         </tr>
 
-                    @empty
-
-                        <tr>
-
-                            <td
-                                colspan="10"
-                                class="text-center py-5">
-
-                                <div class="text-muted">
-
-                                    <i
-                                        class="bx bx-receipt"
-                                        style="font-size:50px;">
-                                    </i>
-
-                                    <div class="mt-2">
-
-                                        Belum ada data cicilan
-
-                                    </div>
-
-                                </div>
-
-                            </td>
-
-                        </tr>
-
-                    @endforelse
+                    @endforeach
 
                     </tbody>
+                    <tfoot class="table-light">
+                        <tr>
+                        <th></th>
+                        <th></th>
+                        <th></th>
+                        <th></th>
+                        <th class="text-end">TOTAL</th>
+                        <th class="text-end">Rp {{ number_format($totalTagihan ?? 0, 0, ',', '.') }}</th>
+                        <th class="text-end">Rp {{ number_format($totalSudahBayar ?? 0, 0, ',', '.') }}</th>
+                        <th class="text-end text-danger">Rp {{ number_format($totalPiutang ?? 0, 0, ',', '.') }}</th>
+                        <th></th>
+                        <th></th>
+                        </tr>
+                        </tfoot>
+
 
                 </table>
 
@@ -830,7 +823,26 @@
     <script>
         $(document).ready(function () {
 
-            $('#table-cicilan').DataTable({
+            // Index kolom (mulai dari 0)
+            var COL_TAGIHAN = 5;
+            var COL_BAYAR   = 6;
+            var COL_SISA    = 7;
+
+            function formatRupiah(angka) {
+                return 'Rp ' + Math.round(angka || 0).toLocaleString('id-ID');
+            }
+
+            // Jumlahkan kolom dari SEMUA baris yang lolos filter/pencarian
+            // (bukan hanya baris di halaman yang sedang tampil)
+            function sumKolom(api, index) {
+                var total = 0;
+                api.column(index, { search: 'applied' }).nodes().each(function (node) {
+                    total += parseFloat(node.getAttribute('data-value')) || 0;
+                });
+                return total;
+            }
+
+            var table = $('#table-cicilan').DataTable({
                 paging: true,
                 pageLength: 10,
 
@@ -842,6 +854,15 @@
                 order: [
                     [1, 'desc']
                 ],
+
+                // Total di bawah tabel, ikut berubah saat dicari/difilter
+                footerCallback: function () {
+                    var api = this.api();
+
+                    $(api.column(COL_TAGIHAN).footer()).html(formatRupiah(sumKolom(api, COL_TAGIHAN)));
+                    $(api.column(COL_BAYAR).footer()).html(formatRupiah(sumKolom(api, COL_BAYAR)));
+                    $(api.column(COL_SISA).footer()).html(formatRupiah(sumKolom(api, COL_SISA)));
+                },
 
                 language: {
                     search: 'Cari:',
@@ -864,7 +885,24 @@
 
             // ==========================================
             // EXPORT EXCEL
+            // Mengekspor semua baris yang sedang lolos filter
+            // (filter form + kotak "Cari"), bukan hanya halaman aktif.
+            // Angka diekspor sebagai angka asli (number) agar bisa di-SUM.
             // ==========================================
+
+            function angka(nilai) {
+                var n = Number(nilai);
+                return isNaN(n) ? 0 : n;
+            }
+
+            function setAngka(ws, row, col, nilai, formula) {
+                var addr = XLSX.utils.encode_cell({ r: row, c: col });
+                var cell = { t: 'n', v: nilai, z: '#,##0' };
+                if (formula) {
+                    cell.f = formula;
+                }
+                ws[addr] = cell;
+            }
 
             $('#exportExcel').on('click', function () {
 
@@ -873,140 +911,97 @@
                     return;
                 }
 
-                let data = [];
+                var rows = [];
 
+                table.rows({ search: 'applied', order: 'applied' }).nodes().each(function (tr) {
+                    var tagihan = angka($(tr).find('td').eq(COL_TAGIHAN).attr('data-value'));
+                    var bayar   = angka($(tr).find('td').eq(COL_BAYAR).attr('data-value'));
+                    var sisa    = angka($(tr).find('td').eq(COL_SISA).attr('data-value'));
 
-                // ==========================================
-                // JUDUL
-                // ==========================================
+                    rows.push({
+                        tanggal: tr.getAttribute('data-tanggal') || '',
+                        divisi: tr.getAttribute('data-divisi') || '',
+                        invoice: tr.getAttribute('data-invoice') || '-',
+                        customer: tr.getAttribute('data-customer') || '-',
+                        tagihan: tagihan,
+                        bayar: bayar,
+                        sisa: sisa,
+                        status: tr.getAttribute('data-status') || ''
+                    });
+                });
 
-                data.push([
-                    'LAPORAN CICILAN'
-                ]);
+                var data = [];
 
-                data.push([]);
-
-
-                // ==========================================
-                // HEADER
-                // ==========================================
-
-                data.push([
-                    'No',
-                    'Tanggal',
-                    'Invoice',
-                    'Customer',
-                    'Total Tagihan',
-                    'Sudah Bayar',
-                    'Sisa Piutang',
-                    'Status'
-                ]);
-
-
-                // ==========================================
-                // SELURUH DATA HASIL FILTER
-                // ==========================================
-
-                @foreach ($sales as $sale)
-
-                @php
-                    $totalTagihanExcel = (float) ($sale->pay ?? 0);
-
-                    $sudahBayarExcel = (float) (
-                        $sale->debt_sum_pay_debts ?? 0
-                    );
-
-                    $sisaPiutangExcel = max(
-                        0,
-                        $totalTagihanExcel - $sudahBayarExcel
-                    );
-
-                    $isLunasExcel = $sisaPiutangExcel <= 0;
-                @endphp
-
-                data.push([
-                    {{ $loop->iteration }},
-                    '{{tanggal($sale->created_at)}}',
-                    '{{ addslashes($sale->invoice ?? '-') }}',
-                    '{{ addslashes($sale->customer->name ?? '-') }}',
-                    {{ $totalTagihanExcel }},
-                    {{ $sudahBayarExcel }},
-                    {{ $sisaPiutangExcel }},
-                    '{{ $isLunasExcel ? 'Lunas' : 'Belum Lunas' }}'
-                ]);
-
-                @endforeach
-
-
-                // ==========================================
-                // TOTAL PIUTANG
-                // ==========================================
-
+                data.push(['LAPORAN CICILAN']);
                 data.push([]);
 
                 data.push([
-                    '',
-                    '',
-                    '',
-                    '',
-                    'TOTAL PIUTANG',
-                    '',
-                    '',
-                    {{ $totalPiutang }},
-                    ''
+                    'No', 'Tanggal', 'Divisi', 'Invoice', 'Customer',
+                    'Total Tagihan', 'Sudah Bayar', 'Sisa Piutang', 'Status'
                 ]);
 
+                var headerRow = data.length - 1;   // baris header (0-based)
+                var firstData = data.length;       // baris data pertama (0-based)
 
+                rows.forEach(function (r, i) {
+                    data.push([
+                        i + 1,
+                        r.tanggal,
+                        r.divisi,
+                        r.invoice,
+                        r.customer,
+                        r.tagihan,
+                        r.bayar,
+                        r.sisa,
+                        r.status
+                    ]);
+                });
 
-                // ==========================================
-                // BUAT WORKSHEET
-                // ==========================================
+                var lastData = data.length - 1;    // baris data terakhir (0-based)
 
-                let worksheet = XLSX.utils.aoa_to_sheet(data);
+                // Baris TOTAL
+                var totalRow = data.length;
+                var totalArr = new Array(9).fill('');
+                totalArr[4] = 'TOTAL';
+                data.push(totalArr);
 
+                var ws = XLSX.utils.aoa_to_sheet(data);
 
-                // ==========================================
-                // LEBAR KOLOM
-                // ==========================================
+                // Paksa kolom nominal menjadi angka + format ribuan
+                var sumT = 0, sumB = 0, sumS = 0;
 
-                worksheet['!cols'] = [
-                    { wch: 6 },
-                    { wch: 14 },
-                    { wch: 22 },
-                    { wch: 22 },
-                    { wch: 30 },
-                    { wch: 18 },
-                    { wch: 18 },
-                    { wch: 18 },
-                    { wch: 18 }
+                rows.forEach(function (r, i) {
+                    var rowIdx = firstData + i;
+                    setAngka(ws, rowIdx, COL_TAGIHAN, r.tagihan);
+                    setAngka(ws, rowIdx, COL_BAYAR, r.bayar);
+                    setAngka(ws, rowIdx, COL_SISA, r.sisa);
+                    sumT += r.tagihan;
+                    sumB += r.bayar;
+                    sumS += r.sisa;
+                });
+
+                // Total memakai rumus SUM asli Excel
+                [[COL_TAGIHAN, sumT], [COL_BAYAR, sumB], [COL_SISA, sumS]].forEach(function (p) {
+                    var colLetter = XLSX.utils.encode_col(p[0]);
+                    var formula = rows.length
+                        ? 'SUM(' + colLetter + (firstData + 1) + ':' + colLetter + (lastData + 1) + ')'
+                        : null;
+                    setAngka(ws, totalRow, p[0], p[1], formula);
+                });
+
+                ws['!ref'] = XLSX.utils.encode_range({
+                    s: { r: 0, c: 0 },
+                    e: { r: totalRow, c: 8 }
+                });
+
+                ws['!cols'] = [
+                    { wch: 6 }, { wch: 14 }, { wch: 16 }, { wch: 22 }, { wch: 28 }, { wch: 18 }, { wch: 18 }, { wch: 18 }, { wch: 14 }
                 ];
 
+                var wb = XLSX.utils.book_new();
+                XLSX.utils.book_append_sheet(wb, ws, 'Cicilan');
 
-                // ==========================================
-                // WORKBOOK
-                // ==========================================
-
-                let workbook = XLSX.utils.book_new();
-
-                XLSX.utils.book_append_sheet(
-                    workbook,
-                    worksheet,
-                    'Cicilan'
-                );
-
-
-                // ==========================================
-                // DOWNLOAD
-                // ==========================================
-
-                let fileName =
-                    getFileName('Laporan Cicilan') + '.xlsx';
-
-                XLSX.writeFile(
-                    workbook,
-                    fileName
-                );
-
+                XLSX.writeFile(wb, getFileName('Laporan Cicilan') + '.xlsx');
             });
 
 
@@ -1016,17 +1011,11 @@
 
             function getFileName(prefix) {
 
-                let date = new Date();
+                var date = new Date();
 
-                let tahun = date.getFullYear();
-
-                let bulan = String(
-                    date.getMonth() + 1
-                ).padStart(2, '0');
-
-                let tanggal = String(
-                    date.getDate()
-                ).padStart(2, '0');
+                var tahun = date.getFullYear();
+                var bulan = String(date.getMonth() + 1).padStart(2, '0');
+                var tanggal = String(date.getDate()).padStart(2, '0');
 
                 return prefix + '-' + tahun + bulan + tanggal;
             }
