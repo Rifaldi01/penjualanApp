@@ -21,21 +21,73 @@ use RealRashid\SweetAlert\Facades\Alert;
 
 class ItemController extends Controller
 {
+    /*
+    |--------------------------------------------------------------------------
+    | AKSES LIHAT DIVISI LAIN
+    |--------------------------------------------------------------------------
+    | User gudang dari divisi ID 1 boleh MELIHAT data semua divisi,
+    | tetapi hanya boleh mengubah (tambah/edit/hapus) data divisinya sendiri.
+    */
+    const DIVISI_PUSAT = 1;
+
+    private function canViewAllDivisi()
+    {
+        return (int) Auth::user()->divisi_id === self::DIVISI_PUSAT;
+    }
+
+    /**
+     * Divisi yang sedang ditampilkan: id divisi, atau 'all'.
+     */
+    private function resolveDivisiId(Request $request)
+    {
+        $own = (int) Auth::user()->divisi_id;
+
+        if (!$this->canViewAllDivisi()) {
+            return $own;
+        }
+
+        $requested = $request->query('divisi_id');
+
+        if ($requested === 'all') {
+            return 'all';
+        }
+
+        if ($requested !== null && $requested !== '' && Divisi::whereKey($requested)->where('status', 'active')->exists()) {
+            return (int) $requested;
+        }
+
+        return $own;
+    }
+
+    private function authorizeOwnDivisi($model)
+    {
+        if ((int) $model->divisi_id !== (int) Auth::user()->divisi_id) {
+            abort(403, 'Data divisi lain hanya bisa dilihat, tidak bisa diubah.');
+        }
+    }
+
     /**
      * Display a listing of the resource.
      *
      * @return \Illuminate\Http\Response
      */
-    public function index()
+    public function index(Request $request)
     {
         $title = 'Delete Item!';
         $text = "Are you sure you want to delete?";
         confirmDelete($title, $text);
         $generator = new \Picqer\Barcode\BarcodeGeneratorPNG();
-        $items = Item::whereHas('divisi', function ($query){
-            $query->where('divisi_id', Auth::user()->divisi_id);
-        })
-        ->with('divisi')->get();
+
+        $ownDivisiId = (int) Auth::user()->divisi_id;
+        $canViewAll = $this->canViewAllDivisi();
+        $selectedDivisi = $this->resolveDivisiId($request);
+        $divisiList = $canViewAll ? Divisi::where('status', 'active')->orderBy('name')->get() : collect();
+
+        $items = Item::with(['divisi', 'cat'])
+            ->when($selectedDivisi !== 'all', function ($query) use ($selectedDivisi) {
+                $query->where('divisi_id', $selectedDivisi);
+            })
+            ->get();
         $barcodes = [];
 
         foreach ($items as $item) {
@@ -43,9 +95,12 @@ class ItemController extends Controller
             $barcode = base64_encode($generator->getBarcode($item->no_seri, $generator::TYPE_CODE_128));
             $barcodes[$item->id] = $barcode;
         }
-        $setting = Setting::where('divisi_id', Auth::user()->divisi_id)->first();
+        $setting = Setting::where('divisi_id', $ownDivisiId)->first();
         $cat = ItemCategory::all();
-        return view('gudang.item.index', compact('items', 'barcodes', 'setting', 'cat'));
+        return view('gudang.item.index', compact(
+            'items', 'barcodes', 'setting', 'cat',
+            'ownDivisiId', 'canViewAll', 'selectedDivisi', 'divisiList'
+        ));
     }
 
     /**
@@ -62,6 +117,10 @@ class ItemController extends Controller
 
         if ($id) {
             $item = Item::whereId($id)->first();
+
+            if ($item) {
+                $this->authorizeOwnDivisi($item);
+            }
 
             // Mencari kode_msk yang sesuai dengan no_seri di table item_ins
             $itemIn = ItemIn::where('no_seri', $item->no_seri)->first();
@@ -134,6 +193,7 @@ class ItemController extends Controller
     {
         // Cari item berdasarkan ID
         $item = Item::findOrFail($id);
+        $this->authorizeOwnDivisi($item);
 
         // Hapus semua item di tabel item_ins yang memiliki no_seri yang sama
         ItemIn::where('no_seri', $item->no_seri)->delete();
@@ -155,6 +215,13 @@ class ItemController extends Controller
         ]);
 
         $divisiId = Auth::user()->divisi_id;
+
+        // Alat milik divisi lain tidak boleh diubah
+        $editIds = array_filter((array) $request->id);
+        if (!empty($editIds)) {
+            $foreign = Item::whereIn('id', $editIds)->where('divisi_id', '!=', $divisiId)->exists();
+            abort_if($foreign, 403, 'Data divisi lain hanya bisa dilihat, tidak bisa diubah.');
+        }
 
         $duplicateSerials = [];
         $savedCount = 0;
@@ -401,6 +468,8 @@ class ItemController extends Controller
     }
     public function reject($id)
     {
+        $this->authorizeOwnDivisi(Item::findOrFail($id));
+
         // Update hanya item dengan ID yang diberikan dan status 0
         $item = Item::where('id', $id)->where('status', 0)->first();
 
@@ -414,6 +483,8 @@ class ItemController extends Controller
 
     public function redy($id)
     {
+        $this->authorizeOwnDivisi(Item::findOrFail($id));
+
         // Update hanya item dengan ID yang diberikan dan status 0
         $item = Item::where('id', $id)->where('status', 1)->first();
 
@@ -426,6 +497,8 @@ class ItemController extends Controller
     }
     public function khusus($id)
     {
+        $this->authorizeOwnDivisi(Item::findOrFail($id));
+
         // Update hanya item dengan ID yang diberikan dan status 0
         $item = Item::where('id', $id)->first();
 
@@ -466,6 +539,18 @@ class ItemController extends Controller
             'ids' => 'required|array',
             'ids.*' => 'exists:items,id'
         ]);
+
+        // Alat milik divisi lain tidak boleh dihapus
+        $foreign = Item::whereIn('id', $request->ids)
+            ->where('divisi_id', '!=', Auth::user()->divisi_id)
+            ->exists();
+
+        if ($foreign) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Data divisi lain hanya bisa dilihat, tidak bisa dihapus'
+            ], 403);
+        }
 
         try {
             // Ambil semua no_seri dari item yang dipilih

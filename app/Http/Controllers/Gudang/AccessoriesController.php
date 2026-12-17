@@ -22,23 +22,75 @@ use RealRashid\SweetAlert\Facades\Alert;
 
 class AccessoriesController extends Controller
 {
+    /*
+    |--------------------------------------------------------------------------
+    | AKSES LIHAT DIVISI LAIN
+    |--------------------------------------------------------------------------
+    | User gudang dari divisi ID 1 boleh MELIHAT data semua divisi,
+    | tetapi hanya boleh mengubah (tambah/edit/hapus) data divisinya sendiri.
+    */
+    const DIVISI_PUSAT = 1;
+
+    private function canViewAllDivisi()
+    {
+        return (int) Auth::user()->divisi_id === self::DIVISI_PUSAT;
+    }
+
+    /**
+     * Divisi yang sedang ditampilkan: id divisi, atau 'all'.
+     */
+    private function resolveDivisiId(Request $request)
+    {
+        $own = (int) Auth::user()->divisi_id;
+
+        if (!$this->canViewAllDivisi()) {
+            return $own;
+        }
+
+        $requested = $request->query('divisi_id');
+
+        if ($requested === 'all') {
+            return 'all';
+        }
+
+        if ($requested !== null && $requested !== '' && Divisi::whereKey($requested)->where('status', 'active')->exists()) {
+            return (int) $requested;
+        }
+
+        return $own;
+    }
+
+    private function authorizeOwnDivisi($model)
+    {
+        if ((int) $model->divisi_id !== (int) Auth::user()->divisi_id) {
+            abort(403, 'Data divisi lain hanya bisa dilihat, tidak bisa diubah.');
+        }
+    }
+
     /**
      * Display a listing of the resource.
      *
      * @return \Illuminate\Http\Response
      */
-    public function index()
+    public function index(Request $request)
     {
         $title = 'Delete Item!';
         $text = "Are you sure you want to delete?";
         confirmDelete($title, $text);
         $generator = new BarcodeGeneratorPNG(); // Inisialisasi generator barcode
-        $acces = Accessories::whereHas('divisi', function ($query){
-            $query->where('divisi_id', Auth::user()->divisi_id);
-        })->where('stok', '>', 0)
-            ->with('divisi')
+
+        $ownDivisiId = (int) Auth::user()->divisi_id;
+        $canViewAll = $this->canViewAllDivisi();
+        $selectedDivisi = $this->resolveDivisiId($request);
+        $divisiList = $canViewAll ? Divisi::where('status', 'active')->orderBy('name')->get() : collect();
+
+        $acces = Accessories::with('divisi')
+            ->when($selectedDivisi !== 'all', function ($query) use ($selectedDivisi) {
+                $query->where('divisi_id', $selectedDivisi);
+            })
+            ->where('stok', '>', 0)
             ->orderBy('name', 'ASC')
-            ->get();// Mengambil data accessories terbaru dengan pagination
+            ->get();
         $barcodes = []; // Array untuk menyimpan barcode
 
         foreach ($acces as $data) { // Loop melalui setiap accessories
@@ -46,7 +98,10 @@ class AccessoriesController extends Controller
             $barcodes[$data->id] = $barcode; // Simpan barcode di array dengan ID sebagai key
         }
 
-        return view('gudang.accessories.index', compact('acces', 'barcodes'));
+        return view('gudang.accessories.index', compact(
+            'acces', 'barcodes',
+            'ownDivisiId', 'canViewAll', 'selectedDivisi', 'divisiList'
+        ));
     }
 
     /**
@@ -64,6 +119,10 @@ class AccessoriesController extends Controller
 
             // 🔥 ambil sebagai COLLECTION (bukan single)
             $acces = Accessories::where('id', $id)->get();
+
+            foreach ($acces as $row) {
+                $this->authorizeOwnDivisi($row);
+            }
 
             $inject = [
                 'url' => route('gudang.acces.update', $id),
@@ -129,6 +188,7 @@ class AccessoriesController extends Controller
     {
         // Cari item berdasarkan ID
         $acces = Accessories::findOrFail($id);
+        $this->authorizeOwnDivisi($acces);
 
         // Hapus semua item di tabel item_ins yang memiliki no_seri yang sama
         AccessoriesIn::where('accessories_id', $acces->id)->delete();
@@ -150,6 +210,13 @@ class AccessoriesController extends Controller
         ]);
 
         $divisiId = Auth::user()->divisi_id;
+
+        // Accessories milik divisi lain tidak boleh diubah
+        $editIds = array_filter((array) $request->id);
+        if (!empty($editIds)) {
+            $foreign = Accessories::whereIn('id', $editIds)->where('divisi_id', '!=', $divisiId)->exists();
+            abort_if($foreign, 403, 'Data divisi lain hanya bisa dilihat, tidak bisa diubah.');
+        }
 
         foreach ($request->name as $index => $name) {
 
@@ -249,7 +316,9 @@ class AccessoriesController extends Controller
         $accessoriesData = $request->input('accessories');
 
         foreach ($accessoriesData as $accessoryData) {
-            $accessory = Accessories::where('code_acces', $accessoryData['code_acces'])->first();
+            $accessory = Accessories::where('code_acces', $accessoryData['code_acces'])
+                ->where('divisi_id', Auth::user()->divisi_id)
+                ->first();
 
             if ($accessory) {
                 // Perbarui stok
@@ -505,7 +574,9 @@ class AccessoriesController extends Controller
         $acces->save();
 
         // Mengecek apakah kode akses yang sama sudah ada di tabel Accessories
-        $existingAccessory = Accessories::where('code_acces', $codeAcces)->first();
+        $existingAccessory = Accessories::where('code_acces', $codeAcces)
+            ->where('divisi_id', Auth::user()->divisi_id)
+            ->first();
 
         if ($existingAccessory) {
             // Jika ditemukan, kurangi stok accessories yang sesuai dengan jumlah yang diinputkan
@@ -551,14 +622,24 @@ class AccessoriesController extends Controller
 
         return back()->with('success', 'Accessories Berhasil Diedit');
     }
-    public function accesKosong()
+    public function accesKosong(Request $request)
     {
         {
             $title = 'Delete Item!';
             $text = "Are you sure you want to delete?";
             confirmDelete($title, $text);
             $generator = new BarcodeGeneratorPNG(); // Inisialisasi generator barcode
-            $acces = Accessories::where('stok', '0')->get(); // Mengambil data accessories terbaru dengan pagination
+            $ownDivisiId = (int) Auth::user()->divisi_id;
+            $canViewAll = $this->canViewAllDivisi();
+            $selectedDivisi = $this->resolveDivisiId($request);
+            $divisiList = $canViewAll ? Divisi::where('status', 'active')->orderBy('name')->get() : collect();
+
+            $acces = Accessories::with('divisi')
+                ->when($selectedDivisi !== 'all', function ($query) use ($selectedDivisi) {
+                    $query->where('divisi_id', $selectedDivisi);
+                })
+                ->where('stok', '0')
+                ->get();
             $barcodes = []; // Array untuk menyimpan barcode
 
             foreach ($acces as $data) { // Loop melalui setiap accessories
@@ -566,7 +647,10 @@ class AccessoriesController extends Controller
                 $barcodes[$data->id] = $barcode; // Simpan barcode di array dengan ID sebagai key
             }
 
-            return view('gudang.accessories.index', compact('acces', 'barcodes'));
+            return view('gudang.accessories.index', compact(
+                'acces', 'barcodes',
+                'ownDivisiId', 'canViewAll', 'selectedDivisi', 'divisiList'
+            ));
         }
     }
     public function bulkDeleteAcces(Request $request)
@@ -576,9 +660,22 @@ class AccessoriesController extends Controller
             'ids.*' => 'exists:accessories,id'
         ]);
 
+        // Accessories milik divisi lain tidak boleh dihapus
+        $foreign = Accessories::whereIn('id', $request->ids)
+            ->where('divisi_id', '!=', Auth::user()->divisi_id)
+            ->exists();
+
+        if ($foreign) {
+            return response()->json([
+                'status'  => false,
+                'message' => 'Data divisi lain hanya bisa dilihat, tidak bisa dihapus'
+            ], 403);
+        }
+
         try {
 
             Accessories::whereIn('id', $request->ids)
+                ->where('divisi_id', Auth::user()->divisi_id)
                 ->where('stok', 0) // hanya stok habis
                 ->delete();
 

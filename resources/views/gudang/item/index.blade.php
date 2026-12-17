@@ -1,22 +1,50 @@
 @extends('layouts.master')
 @section('title', 'DAFTAR ALAT')
 @section('content')
+    @php
+        $viewingOwn = $selectedDivisi !== 'all' && (int) $selectedDivisi === (int) $ownDivisiId;
+    @endphp
     <div class="card">
         <div class="card-head">
             <div class="row">
                 <div class="col-6">
                     <div class="container mt-3">
                     </div>
+                    @if($canViewAll)
+                        <form method="GET" action="{{ route('gudang.item.index') }}" class="d-flex align-items-center mt-3 ms-3">
+                            <label class="me-2 mb-0 fw-semibold">Divisi</label>
+                            <select name="divisi_id" class="form-select form-select-sm w-auto"
+                                    onchange="this.form.submit()">
+                                <option value="all" {{ $selectedDivisi === 'all' ? 'selected' : '' }}>
+                                    Semua Divisi
+                                </option>
+                                @foreach($divisiList as $div)
+                                    <option value="{{ $div->id }}"
+                                        {{ $selectedDivisi !== 'all' && (int) $selectedDivisi === (int) $div->id ? 'selected' : '' }}>
+                                        {{ $div->name }}{{ (int) $div->id === (int) $ownDivisiId ? ' (Divisi Saya)' : '' }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </form>
+                    @endif
                 </div>
                 <div class="col-6">
-                    <a data-bs-toggle="tooltip" data-bs-placement="top" title="Add Item"
-                       href="{{route('gudang.item.create')}}" class="btn btn-dnd float-end me-3 mt-3 btn-sm shadow"><i
-                            class="bx bx-plus"></i>
-                    </a>
+                    @if($viewingOwn)
+                        <a data-bs-toggle="tooltip" data-bs-placement="top" title="Add Item"
+                           href="{{route('gudang.item.create')}}" class="btn btn-dnd float-end me-3 mt-3 btn-sm shadow"><i
+                                class="bx bx-plus"></i>
+                        </a>
+                    @endif
                 </div>
             </div>
         </div>
         <div class="card-body">
+            @if(!$viewingOwn)
+                <div class="alert alert-info py-2 mb-3">
+                    <i class="bx bx-info-circle"></i>
+                    Mode lihat saja: data divisi lain tidak dapat ditambah, diedit, atau dihapus.
+                </div>
+            @endif
             <div class="box-header with-border">
                 <!-- Form untuk cetak barcode -->
                 <form id="printBarcodeForm" action="{{ route('gudang.item.print') }}" method="POST" target="_blank">
@@ -28,6 +56,7 @@
                     </div>
 
                 </form>
+                @if($viewingOwn)
                 <button type="button" class="btn btn-info btn-sm ms-2" data-bs-toggle="modal"
                         data-bs-target="#setting">
                     <i class="bx bx-cog bx-spin"></i> Setting
@@ -69,6 +98,7 @@
                 <button type="button" id="btnDeleteSelected" class="btn btn-danger btn-sm ms-2">
                     <i class="bx bx-trash"></i> Delete Selected
                 </button>
+                @endif
             </div>
 
             <div class="table-responsive">
@@ -84,6 +114,9 @@
                         <th>Harga</th>
                         <th class="text-center" width="5%">Jumlah Barcode</th>
                         <th class="text-center" width="5%">Status</th>
+                        @if($canViewAll)
+                            <th>Divisi</th>
+                        @endif
                         <th class="text-center" width="15%">Aksi</th>
                     </tr>
                     </thead>
@@ -112,7 +145,13 @@
                                     <span class="badge bg-primary">Khusus</span>
                                 @endif
                             </td>
+                            @if($canViewAll)
+                                <td>{{ $item->divisi->name ?? '-' }}</td>
+                            @endif
                             <td class="text-center">
+                                @if((int) $item->divisi_id !== (int) $ownDivisiId)
+                                    <span class="badge bg-secondary">Lihat saja</span>
+                                @else
                                 <a href="{{route('gudang.item.destroy', $item->id)}}" data-confirm-delete="true"
                                    class="btn btn-danger btn-sm bx bx-trash" data-bs-toggle="tooltip"
                                    data-bs-placement="top" title="Delete">
@@ -145,6 +184,7 @@
                                        onclick="confirmRedy('{{ route('gudang.item.redy', $item->id) }}')">
                                     </a>
                                 @endif
+                                @endif
                             </td>
                         </tr>
                     @endforeach
@@ -158,6 +198,9 @@
                         <th colspan="" class="text-end">Total</th>
                         <th></th>
                         <th colspan=""></th>
+                        @if($canViewAll)
+                            <th></th>
+                        @endif
                         <th colspan=""></th>
                     </tr>
                     </tfoot>
