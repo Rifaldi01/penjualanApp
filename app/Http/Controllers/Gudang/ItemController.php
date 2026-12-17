@@ -30,6 +30,9 @@ class ItemController extends Controller
     */
     const DIVISI_PUSAT = 1;
 
+    // Divisi yang tidak ditampilkan di pilihan dropdown divisi
+    const DIVISI_DISEMBUNYIKAN = [6];
+
     private function canViewAllDivisi()
     {
         return (int) Auth::user()->divisi_id === self::DIVISI_PUSAT;
@@ -52,7 +55,7 @@ class ItemController extends Controller
             return 'all';
         }
 
-        if ($requested !== null && $requested !== '' && Divisi::whereKey($requested)->where('status', 'active')->exists()) {
+        if ($requested !== null && $requested !== '' && Divisi::whereKey($requested)->where('status', 'active')->whereNotIn('id', self::DIVISI_DISEMBUNYIKAN)->exists()) {
             return (int) $requested;
         }
 
@@ -81,7 +84,7 @@ class ItemController extends Controller
         $ownDivisiId = (int) Auth::user()->divisi_id;
         $canViewAll = $this->canViewAllDivisi();
         $selectedDivisi = $this->resolveDivisiId($request);
-        $divisiList = $canViewAll ? Divisi::where('status', 'active')->orderBy('name')->get() : collect();
+        $divisiList = $canViewAll ? Divisi::where('status', 'active')->whereNotIn('id', self::DIVISI_DISEMBUNYIKAN)->orderBy('name')->get() : collect();
 
         $items = Item::with(['divisi', 'cat'])
             ->when($selectedDivisi !== 'all', function ($query) use ($selectedDivisi) {

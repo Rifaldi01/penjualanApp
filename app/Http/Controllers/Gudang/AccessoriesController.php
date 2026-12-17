@@ -31,6 +31,9 @@ class AccessoriesController extends Controller
     */
     const DIVISI_PUSAT = 1;
 
+    // Divisi yang tidak ditampilkan di pilihan dropdown divisi
+    const DIVISI_DISEMBUNYIKAN = [6];
+
     private function canViewAllDivisi()
     {
         return (int) Auth::user()->divisi_id === self::DIVISI_PUSAT;
@@ -53,7 +56,7 @@ class AccessoriesController extends Controller
             return 'all';
         }
 
-        if ($requested !== null && $requested !== '' && Divisi::whereKey($requested)->where('status', 'active')->exists()) {
+        if ($requested !== null && $requested !== '' && Divisi::whereKey($requested)->where('status', 'active')->whereNotIn('id', self::DIVISI_DISEMBUNYIKAN)->exists()) {
             return (int) $requested;
         }
 
@@ -82,7 +85,7 @@ class AccessoriesController extends Controller
         $ownDivisiId = (int) Auth::user()->divisi_id;
         $canViewAll = $this->canViewAllDivisi();
         $selectedDivisi = $this->resolveDivisiId($request);
-        $divisiList = $canViewAll ? Divisi::where('status', 'active')->orderBy('name')->get() : collect();
+        $divisiList = $canViewAll ? Divisi::where('status', 'active')->whereNotIn('id', self::DIVISI_DISEMBUNYIKAN)->orderBy('name')->get() : collect();
 
         $acces = Accessories::with('divisi')
             ->when($selectedDivisi !== 'all', function ($query) use ($selectedDivisi) {
@@ -538,9 +541,9 @@ class AccessoriesController extends Controller
         $reject = AccessoriesRejecte::all();
         return view('gudang.accesreject.index', compact('reject'));
     }public function kembali()
-    {
-        return view('gudang.accesreject.create');
-    }
+{
+    return view('gudang.accesreject.create');
+}
     public function reject(Request $request, $id = null)
     {
         // Mengecek apakah 'code_acces' di-input-kan secara manual
@@ -632,7 +635,7 @@ class AccessoriesController extends Controller
             $ownDivisiId = (int) Auth::user()->divisi_id;
             $canViewAll = $this->canViewAllDivisi();
             $selectedDivisi = $this->resolveDivisiId($request);
-            $divisiList = $canViewAll ? Divisi::where('status', 'active')->orderBy('name')->get() : collect();
+            $divisiList = $canViewAll ? Divisi::where('status', 'active')->whereNotIn('id', self::DIVISI_DISEMBUNYIKAN)->orderBy('name')->get() : collect();
 
             $acces = Accessories::with('divisi')
                 ->when($selectedDivisi !== 'all', function ($query) use ($selectedDivisi) {
