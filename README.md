@@ -98,3 +98,8 @@ php artisan schedule:work
 ```
 
 Untuk transfer item, nomor seri adalah identitas utama. Untuk accessories, kode accessories dan jumlah menjadi dasar perpindahan stok.
+
+
+## Validasi otomatis
+
+GitHub Actions menjalankan instalasi dependency, pemeriksaan route Laravel, kompilasi Blade, build asset frontend, dan PHP syntax lint pada setiap push ke branch.
