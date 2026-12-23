@@ -103,3 +103,6 @@ Untuk transfer item, nomor seri adalah identitas utama. Untuk accessories, kode 
 ## Validasi otomatis
 
 GitHub Actions menggunakan PHP 8.4 dan menjalankan instalasi dependency, pemeriksaan route Laravel, migrasi database MySQL, pemeriksaan route Laravel, kompilasi Blade, build asset frontend, dan PHP syntax lint pada setiap push ke branch.
+
+
+Callback status transfer dirancang idempoten agar retry outbox tidak menggandakan atau menggagalkan konfirmasi yang sudah diterapkan.
