@@ -102,4 +102,4 @@ Untuk transfer item, nomor seri adalah identitas utama. Untuk accessories, kode 
 
 ## Validasi otomatis
 
-GitHub Actions menjalankan instalasi dependency, pemeriksaan route Laravel, kompilasi Blade, build asset frontend, dan PHP syntax lint pada setiap push ke branch.
+GitHub Actions menggunakan PHP 8.4 dan menjalankan instalasi dependency, pemeriksaan route Laravel, kompilasi Blade, build asset frontend, dan PHP syntax lint pada setiap push ke branch.
