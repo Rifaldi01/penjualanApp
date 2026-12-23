@@ -5,6 +5,7 @@ namespace App\Console;
 use App\Http\Controllers\manager\AccessoriesBalanceController;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Console\Kernel as ConsoleKernel;
+use Illuminate\Console\Scheduling\Schedule;
 
 class Kernel extends ConsoleKernel
 {
