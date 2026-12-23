@@ -132,6 +132,8 @@ Route::group(['middleware' => ['auth:web', 'role:manager'], 'prefix' => 'manager
 
     // Integrasi AdhijasaRental
     Route::get('/integration-transfers', [IntegrationTransferController::class, 'index'])->name('manager.integration-transfers.index');
+    Route::get('/integration-transfers/create', [IntegrationTransferController::class, 'create'])->name('manager.integration-transfers.create');
+    Route::post('/integration-transfers', [IntegrationTransferController::class, 'store'])->name('manager.integration-transfers.store');
     Route::get('/integration-transfers/{transfer}', [IntegrationTransferController::class, 'show'])->name('manager.integration-transfers.show');
     Route::patch('/integration-transfers/{transfer}/approve', [IntegrationTransferController::class, 'approve'])->name('manager.integration-transfers.approve');
     Route::patch('/integration-transfers/{transfer}/ship', [IntegrationTransferController::class, 'ship'])->name('manager.integration-transfers.ship');
