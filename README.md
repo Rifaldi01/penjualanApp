@@ -106,3 +106,5 @@ GitHub Actions menggunakan PHP 8.4 dan menjalankan instalasi dependency, pemerik
 
 
 Callback status transfer dirancang idempoten agar retry outbox tidak menggandakan atau menggagalkan konfirmasi yang sudah diterapkan.
+
+CI juga memasang ekstensi PDO SQLite untuk test suite dan PDO MySQL untuk migrasi database.
