@@ -14,6 +14,10 @@ return [
     |
     */
 
+    'adhijasa_integration' => [
+        'token' => env('ADHIJASA_INTEGRATION_TOKEN'),
+    ],
+
     'mailgun' => [
         'domain' => env('MAILGUN_DOMAIN'),
         'secret' => env('MAILGUN_SECRET'),
