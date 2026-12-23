@@ -91,7 +91,7 @@ Endpoint:
 - `GET /api/integration/v1/transfers/{uuid}`
 - `PATCH /api/integration/v1/transfers/{uuid}/status`
 
-Setelah migration diterapkan, jalankan scheduler untuk memproses outbox:
+Setelah migration diterapkan, jalankan scheduler Laravel 9 di `app/Console/Kernel.php` untuk memproses outbox:
 
 ```bash
 php artisan schedule:work
