@@ -12,6 +12,7 @@ use App\Models\Divisi;
 use App\Models\IntegrationOutbox;
 use Illuminate\Support\Str;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
