@@ -143,6 +143,9 @@ class IntegrationApiController extends Controller
     {
         $data=$request->validate(['status'=>['required','in:shipped,received,rejected']]);
         $transfer=ExternalTransfer::where('external_request_id',$uuid)->firstOrFail();
+        if ($transfer->status === $data['status']) {
+            return response()->json(['uuid'=>$transfer->uuid,'status'=>$transfer->status]);
+        }
 
         if($transfer->direction==='inbound' && $data['status']==='shipped' && $transfer->status==='approved') {
             $transfer->update(['status'=>'shipped','shipped_at'=>now()]);
