@@ -15,6 +15,7 @@ return [
     */
 
     'adhijasa_integration' => [
+        'partner_url' => env('ADHIJASA_RENTAL_API_URL'),
         'token' => env('ADHIJASA_INTEGRATION_TOKEN'),
     ],
 
