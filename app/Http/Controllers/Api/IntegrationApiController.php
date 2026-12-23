@@ -44,6 +44,8 @@ class IntegrationApiController extends Controller
     {
         $data=$request->validate([
             'external_request_id'=>['required','string','max:120'],
+            'source_system'=>['required','in:AdhijasaRental,PenjualanApp'],
+            'destination_system'=>['required','in:AdhijasaRental,PenjualanApp','different:source_system'],
             'source_division_code'=>['required','string','max:40'],
             'destination_division_code'=>['required','string','max:40','different:source_division_code'],
             'items'=>['nullable','array'],
@@ -64,13 +66,12 @@ class IntegrationApiController extends Controller
         $existing=ExternalTransfer::where('external_request_id',$data['external_request_id'])->first();
         if($existing) return response()->json(['uuid'=>$existing->uuid,'status'=>$existing->status],200);
 
-        $source=Divisi::where('kode',$data['source_division_code'])->first();
-        $destination=Divisi::where('kode',$data['destination_division_code'])->first();
-        if((bool)$source === (bool)$destination) {
-            throw ValidationException::withMessages(['division'=>'Satu sisi transfer harus merupakan divisi lokal PenjualanApp dan sisi lainnya divisi AdhijasaRental.']);
+        if($data['source_system']!=='AdhijasaRental' || $data['destination_system']!=='PenjualanApp') {
+            throw ValidationException::withMessages(['destination_system'=>'Endpoint ini hanya menerima transfer yang ditujukan ke PenjualanApp.']);
         }
-
-        $direction=$source ? 'outbound' : 'inbound';
+        $source=null;
+        $destination=Divisi::where('kode',$data['destination_division_code'])->firstOrFail();
+        $direction='inbound';
 
         $transfer=DB::transaction(function() use($data,$source,$destination,$direction) {
             $transfer=ExternalTransfer::create([
@@ -80,9 +81,10 @@ class IntegrationApiController extends Controller
                 'direction'=>$direction,
                 'source_division_code'=>$data['source_division_code'],
                 'destination_division_code'=>$data['destination_division_code'],
-                'source_division_id'=>$source?->id,
+                'source_division_id'=>null,
                 'destination_division_id'=>$destination?->id,
-                'status'=>'pending',
+                'status'=>'shipped',
+                'shipped_at'=>now(),
                 'notes'=>$data['notes']??null,
             ]);
 
@@ -123,7 +125,7 @@ class IntegrationApiController extends Controller
 
     public function transferStatus(string $uuid): JsonResponse
     {
-        $transfer=ExternalTransfer::with(['sourceDivision','destinationDivision','details'])->where('uuid',$uuid)->firstOrFail();
+        $transfer=ExternalTransfer::with(['sourceDivision','destinationDivision','details'])->where('external_request_id',$uuid)->orWhere('uuid',$uuid)->firstOrFail();
         return response()->json([
             'uuid'=>$transfer->uuid,'external_request_id'=>$transfer->external_request_id,
             'direction'=>$transfer->direction,'status'=>$transfer->status,
@@ -140,7 +142,7 @@ class IntegrationApiController extends Controller
     public function updateRemoteStatus(Request $request,string $uuid): JsonResponse
     {
         $data=$request->validate(['status'=>['required','in:shipped,received,rejected']]);
-        $transfer=ExternalTransfer::where('uuid',$uuid)->firstOrFail();
+        $transfer=ExternalTransfer::where('external_request_id',$uuid)->firstOrFail();
 
         if($transfer->direction==='inbound' && $data['status']==='shipped' && $transfer->status==='approved') {
             $transfer->update(['status'=>'shipped','shipped_at'=>now()]);
