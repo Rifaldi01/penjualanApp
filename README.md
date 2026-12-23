@@ -64,3 +64,37 @@ If you discover a security vulnerability within Laravel, please send an e-mail t
 ## License
 
 The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+
+
+## Integrasi dua arah AdhijasaRental
+
+Branch `feature/adhijasa-integration` menambahkan:
+- API katalog item berserial, accessories, dan divisi.
+- Endpoint penerimaan transfer dari AdhijasaRental.
+- Halaman Manager untuk membuat transfer keluar, menyetujui, mengirim, dan menerima transfer masuk.
+- Pencatatan transfer eksternal dan detail item/accessories.
+- Outbox dengan retry untuk pengiriman request dan callback status.
+- Autentikasi bearer token bersama.
+
+Konfigurasi `.env` PenjualanApp:
+
+```dotenv
+ADHIJASA_INTEGRATION_TOKEN=<token-rahasia-yang-sama-di-kedua-aplikasi>
+ADHIJASA_RENTAL_API_URL=https://alamat-adhijasa-rental
+```
+
+URL harus berupa root aplikasi tanpa suffix `/api`. Kode divisi tujuan harus cocok dengan kode divisi di aplikasi penerima.
+
+Endpoint:
+- `GET /api/integration/v1/catalog`
+- `POST /api/integration/v1/transfers`
+- `GET /api/integration/v1/transfers/{uuid}`
+- `PATCH /api/integration/v1/transfers/{uuid}/status`
+
+Setelah migration diterapkan, jalankan scheduler untuk memproses outbox:
+
+```bash
+php artisan schedule:work
+```
+
+Untuk transfer item, nomor seri adalah identitas utama. Untuk accessories, kode accessories dan jumlah menjadi dasar perpindahan stok.
