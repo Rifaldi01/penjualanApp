@@ -28,6 +28,9 @@
                 </button>
 
                 <div class="collapse navbar-collapse" id="navbarSupportedContent">
+                    @if(auth()->check() && auth()->user()->hasRole('manager'))
+                        <a class="nav-link" href="{{ route('manager.integration-transfers.index') }}">Transfer AdhijasaRental</a>
+                    @endif
                     <!-- Left Side Of Navbar -->
                     <ul class="navbar-nav me-auto">
 

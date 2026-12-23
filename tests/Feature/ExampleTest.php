@@ -2,20 +2,14 @@
 
 namespace Tests\Feature;
 
-// use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class ExampleTest extends TestCase
 {
-    /**
-     * A basic test example.
-     *
-     * @return void
-     */
-    public function test_the_application_returns_a_successful_response()
+    public function test_integration_api_rejects_requests_without_a_bearer_token(): void
     {
-        $response = $this->get('/');
+        config(['services.adhijasa_integration.token' => 'test-integration-secret']);
 
-        $response->assertStatus(200);
+        $this->getJson('/api/integration/v1/catalog')->assertUnauthorized();
     }
 }

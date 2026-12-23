@@ -19,6 +19,8 @@ class Kernel extends ConsoleKernel
         $schedule->call(function () {
             app()->call([AccessoriesBalanceController::class, 'calculateAndSaveBalance']);
         })->daily();
+
+        $schedule->command('integration:dispatch-outbox')->everyMinute()->withoutOverlapping();
     }
 
     /**
