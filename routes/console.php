@@ -4,7 +4,6 @@ use App\Models\IntegrationOutbox;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Schedule;
 
 Artisan::command('inspire', function () {
     $this->comment(Inspiring::quote());
@@ -71,5 +70,3 @@ Artisan::command('integration:dispatch-outbox', function () {
 
     $this->info($events->count().' event integrasi diproses.');
 })->purpose('Dispatch retryable AdhijasaRental integration events');
-
-Schedule::command('integration:dispatch-outbox')->everyMinute()->withoutOverlapping();
