@@ -26,6 +26,9 @@
                     @if($transfer->direction === 'outgoing' && in_array($transfer->status, ['pending', 'sync_pending']) && data_get($transfer->metadata,'sync_error'))
                         <form method="POST" action="{{ route('gudang.rental-integration.retry',$transfer) }}">@csrf<button class="btn btn-sm btn-outline-primary">Coba Sinkronkan Ulang</button></form>
                     @endif
+                    @if($transfer->direction === 'incoming' && $transfer->status === 'return_requested')
+                        <form method="POST" action="{{ route('gudang.rental-integration.confirm-return',$transfer) }}">@csrf @method('PATCH')<button class="btn btn-sm btn-success" onclick="return confirm('Konfirmasi barang retur dari Rental sudah diterima dan sesuai?')">Konfirmasi Retur</button></form>
+                    @endif
                     @if($transfer->direction === 'incoming' && $transfer->status === 'pending')
                         <form method="POST" action="{{ route('gudang.rental-integration.approve',$transfer) }}">@csrf @method('PATCH')<button class="btn btn-sm btn-success">Setujui</button></form>
                         <form method="POST" action="{{ route('gudang.rental-integration.reject',$transfer) }}">@csrf @method('PATCH')<input type="hidden" name="reason" value="Ditolak oleh Gudang"><button class="btn btn-sm btn-outline-danger">Tolak</button></form>
