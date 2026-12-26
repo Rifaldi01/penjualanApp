@@ -55,4 +55,4 @@ php artisan route:list
 php artisan test
 ```
 
-Workflow GitHub Actions PenjualanApp telah ditambahkan untuk menjalankan automated tests dan PHP lint. Namun hasil eksekusi workflow belum tersedia pada PR ini. Pengujian migrasi, runtime, dan end-to-end kedua aplikasi tetap wajib lulus pada staging sebelum merge/produksi.
+GitHub Actions pada MySQL 8 telah lulus: Composer install, seluruh migrasi, route dan Blade validation, tes API serta mutasi stok dua arah, dan PHP syntax check. Uji live antar-server dengan URL, secret, mapping, dan data staging tetap wajib sebelum merge/produksi.
