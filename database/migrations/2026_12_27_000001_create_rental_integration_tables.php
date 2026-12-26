@@ -51,7 +51,7 @@ return new class extends Migration
             $table->timestamp('stock_returned_at')->nullable();
             $table->timestamps();
             $table->index(['direction', 'status']);
-            $table->index(['requester_system', 'provider_system']);
+            $table->index(['requester_system', 'provider_system'], 'rental_transfer_system_idx');
         });
 
         Schema::create('rental_integration_transfer_lines', function (Blueprint $table) {
@@ -67,7 +67,7 @@ return new class extends Migration
             $table->unsignedInteger('quantity')->default(1);
             $table->json('metadata')->nullable();
             $table->timestamps();
-            $table->index(['item_type', 'remote_item_id']);
+            $table->index(['item_type', 'remote_item_id'], 'rental_transfer_line_remote_idx');
             $table->index('integration_uuid');
             $table->index(['item_id', 'serial_number']);
         });
