@@ -245,7 +245,7 @@ class RentalIntegrationController extends Controller
                     $item = Item::whereKey($line->item_id)->lockForUpdate()->firstOrFail();
                     $itemIn = ItemIn::where('no_seri', $line->serial_number)->lockForUpdate()->firstOrFail();
                     abort_unless((int) $item->divisi_id === (int) $locked->source_division_id, 403);
-                    abort_unless((int) $itemIn->divisi_id === (int) $locked->source_division_id && !$itemIn->is_external, 422, 'Item '.$line->serial_number.' tidak tersedia di divisi ini.');
+                    abort_unless((int) $itemIn->divisi_id === (int) $locked->source_division_id && !$itemIn->is_external && !$item->is_external, 422, 'Item '.$line->serial_number.' tidak tersedia di divisi ini.');
                     $itemIn->update(['is_external' => true]);
                     $item->update(['is_external' => true]);
                 }
