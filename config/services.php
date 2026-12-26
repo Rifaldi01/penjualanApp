@@ -31,4 +31,9 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    'rental_integration' => [
+        'shared_secret' => env('STOCK_INTEGRATION_SHARED_SECRET'),
+        'rental_url' => env('ADHIJASA_RENTAL_URL'),
+    ],
+
 ];
