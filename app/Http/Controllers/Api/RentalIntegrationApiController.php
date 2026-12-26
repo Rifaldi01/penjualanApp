@@ -234,14 +234,28 @@ class RentalIntegrationApiController extends Controller
         }
         $sourceDivisionId = (int) ($data['source_division_id'] ?? $divisionIds[0]);
 
-        $requestHash = hash('sha256', json_encode([
+        $requestHashPayload = [
             'requester_system' => $data['requester_system'],
             'provider_system' => $data['provider_system'],
-            'source_division_id' => (int) $data['source_division_id'],
             'reference' => $data['reference'] ?? null,
             'notes' => $data['notes'] ?? null,
             'lines' => $data['lines'],
-        ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
+        ];
+        if (!empty($data['source_division_id'])) {
+            $requestHashPayload['source_division_id'] = (int) $data['source_division_id'];
+            $requestHashPayload = [
+                'requester_system' => $requestHashPayload['requester_system'],
+                'provider_system' => $requestHashPayload['provider_system'],
+                'source_division_id' => $requestHashPayload['source_division_id'],
+                'reference' => $requestHashPayload['reference'],
+                'notes' => $requestHashPayload['notes'],
+                'lines' => $requestHashPayload['lines'],
+            ];
+        }
+        $requestHash = hash('sha256', json_encode(
+            $requestHashPayload,
+            JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES
+        ));
 
         try {
             $transfer = DB::transaction(function () use ($data, $mapped, $requestHash, $sourceDivisionId) {
