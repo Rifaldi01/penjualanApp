@@ -1,13 +1,18 @@
 @php
     $rentalIntegrationNotifications = collect();
     if (Auth::check() && Auth::user()->hasRole('gudang') && Auth::user()->divisi_id) {
-        $rentalIntegrationNotifications = \App\Models\RentalIntegrationTransfer::with('lines')
+        $incomingIntegrationNotifications = \App\Models\RentalIntegrationTransfer::with('lines')
             ->where('direction', 'incoming')
             ->where('source_division_id', Auth::user()->divisi_id)
             ->whereIn('status', ['pending', 'approved', 'preparing', 'shipped'])
-            ->latest()
-            ->take(6)
-            ->get();
+            ->latest()->take(6)->get();
+        $outgoingIntegrationNotifications = \App\Models\RentalIntegrationTransfer::with('lines')
+            ->where('direction', 'outgoing')
+            ->where('source_division_id', Auth::user()->divisi_id)
+            ->whereIn('status', ['pending', 'approved', 'preparing', 'shipped', 'sync_pending'])
+            ->latest()->take(6)->get();
+        $rentalIntegrationNotifications = $incomingIntegrationNotifications
+            ->concat($outgoingIntegrationNotifications)->sortByDesc('created_at')->take(6)->values();
     }
 @endphp
 <header>
@@ -42,8 +47,8 @@
                             <div class="header-notifications-list">
                                 @forelse($rentalIntegrationNotifications as $notification)
                                     <a class="dropdown-item text-wrap border-bottom py-2" href="{{ route('gudang.rental-integration.index') }}">
-                                        <div class="fw-semibold">{{ $notification->reference ?: 'Permintaan Rental #'.$notification->id }}</div>
-                                        <small class="text-muted">{{ $notification->lines->count() }} jenis barang · Status: {{ ucfirst($notification->status) }}</small>
+                                        <div class="fw-semibold">{{ $notification->reference ?: ($notification->direction === 'incoming' ? 'Permintaan Rental #' : 'Permintaan ke Rental #').$notification->id }}</div>
+                                        <small class="text-muted">{{ $notification->direction === 'incoming' ? 'Masuk dari Rental' : 'Keluar ke Rental' }} · {{ $notification->lines->count() }} jenis barang · Status: {{ ucfirst($notification->status) }}</small>
                                     </a>
                                 @empty
                                     <div class="dropdown-item text-muted small">Tidak ada permintaan Rental yang perlu diproses.</div>
