@@ -175,18 +175,30 @@ class RentalIntegrationController extends Controller
 
     public function create()
     {
-        $division = Divisi::whereKey(auth()->user()->divisi_id)->firstOrFail();
-        return view('gudang.rental-integration.create', [
-            'division' => $division,
-            'accessoryMappings' => RentalAccessoryMapping::with('accessory')
-                ->where('remote_system', 'rental')
-                ->whereHas('accessory', fn ($q) => $q->where('divisi_id', $division->id))
-                ->get(),
-            'itemMappings' => RentalItemMapping::with('item')
-                ->where('remote_system', 'rental')
-                ->whereHas('item', fn ($q) => $q->where('divisi_id', $division->id))
-                ->get(),
-        ]);
+        $catalog = ['accessories' => [], 'items' => []];
+        $catalogError = null;
+        $baseUrl = rtrim((string) config('services.rental_integration.rental_url'), '/');
+        $secret = (string) config('services.rental_integration.shared_secret');
+
+        if ($baseUrl === '' || $secret === '') {
+            $catalogError = 'Konfigurasi URL RentalAdhijasa atau shared secret belum lengkap.';
+        } else {
+            try {
+                $response = Http::acceptJson()->withHeaders(['X-Integration-Key' => $secret])
+                    ->timeout(10)->get($baseUrl.'/api/integration/v1/catalog');
+                if ($response->successful() && $response->json('system') === 'rental') {
+                    $catalog['accessories'] = $response->json('accessories', []);
+                    $catalog['items'] = $response->json('items', []);
+                } else {
+                    $catalogError = 'Katalog RentalAdhijasa tidak dapat dimuat (HTTP '.$response->status().').';
+                }
+            } catch (\\Throwable $exception) {
+                report($exception);
+                $catalogError = 'RentalAdhijasa tidak dapat dihubungi. Pastikan URL dan server integrasi aktif.';
+            }
+        }
+
+        return view('gudang.rental-integration.create', compact('catalog', 'catalogError'));
     }
 
     public function store(Request $request)
@@ -194,19 +206,50 @@ class RentalIntegrationController extends Controller
         $data = $request->validate([
             'reference' => ['nullable', 'string', 'max:120'],
             'notes' => ['nullable', 'string', 'max:2000'],
-            'accessories' => ['nullable', 'array'],
-            'accessories.*.mapping_id' => ['required', 'integer', 'exists:rental_accessory_mappings,id'],
-            'accessories.*.quantity' => ['required', 'integer', 'min:0'],
-            'items' => ['nullable', 'array'],
-            'items.*' => ['integer', 'distinct', 'exists:rental_item_mappings,id'],
+            'lines' => ['required', 'array', 'min:1', 'max:100'],
+            'lines.*.item_type' => ['required', Rule::in(['accessory', 'item'])],
+            'lines.*.remote_item_id' => ['required', 'integer', 'min:1'],
+            'lines.*.integration_uuid' => ['nullable', 'uuid'],
+            'lines.*.name' => ['required', 'string', 'max:255'],
+            'lines.*.serial_number' => ['nullable', 'string', 'max:120'],
+            'lines.*.quantity' => ['required', 'integer', 'min:1'],
         ]);
 
-        $accessoryRows = collect($data['accessories'] ?? [])->filter(fn ($row) => (int) $row['quantity'] > 0);
-        $itemRows = collect($data['items'] ?? []);
-        abort_if($accessoryRows->isEmpty() && $itemRows->isEmpty(), 422, 'Pilih minimal satu Accessories atau Item.');
+        $divisionId = (int) auth()->user()->divisi_id;
+        $prepared = [];
+        $serials = [];
+        foreach ($data['lines'] as $index => $line) {
+            if ($line['item_type'] === 'accessory') {
+                $mapping = RentalAccessoryMapping::where('remote_system', 'rental')
+                    ->where('integration_uuid', $line['integration_uuid'])
+                    ->where('remote_accessories_id', $line['remote_item_id'])
+                    ->first();
+                $accessory = $mapping ? Accessories::whereKey($mapping->accessories_id)
+                    ->where('divisi_id', $divisionId)->first() : null;
+                if (!$accessory) {
+                    return back()->withInput()->withErrors(['lines' => 'Mapping Accessories tidak valid pada baris '.($index + 1).'.']);
+                }
+                $line['accessories_id'] = $accessory->id;
+                $line['item_id'] = null;
+            } else {
+                if (empty($line['serial_number']) || (int) $line['quantity'] !== 1
+                    || in_array($line['serial_number'], $serials, true)) {
+                    return back()->withInput()->withErrors(['lines' => 'Nomor seri Item wajib unik dan quantity harus satu.']);
+                }
+                $serials[] = $line['serial_number'];
+                $item = Item::where('no_seri', $line['serial_number'])
+                    ->where('divisi_id', $divisionId)->first();
+                if (!$item) {
+                    return back()->withInput()->withErrors(['lines' => 'Item dengan nomor seri '.$line['serial_number'].' belum terdaftar di PenjualanApp.']);
+                }
+                $line['item_id'] = $item->id;
+                $line['accessories_id'] = null;
+                $line['integration_uuid'] = null;
+            }
+            $prepared[] = $line;
+        }
 
-        $transfer = DB::transaction(function () use ($data, $accessoryRows, $itemRows) {
-            $divisionId = auth()->user()->divisi_id;
+        $transfer = DB::transaction(function () use ($data, $prepared, $divisionId) {
             $transfer = RentalIntegrationTransfer::create([
                 'transfer_uuid' => (string) Str::uuid(),
                 'direction' => 'outgoing',
@@ -220,40 +263,22 @@ class RentalIntegrationController extends Controller
                 'requested_by' => auth()->id(),
             ]);
 
-            foreach ($accessoryRows as $row) {
-                $mapping = RentalAccessoryMapping::with('accessory')->whereKey($row['mapping_id'])
-                    ->where('remote_system', 'rental')->firstOrFail();
-                abort_unless((int) $mapping->accessory->divisi_id === (int) $divisionId, 403);
+            foreach ($prepared as $line) {
                 $transfer->lines()->create([
-                    'item_type' => 'accessory',
-                    'remote_item_id' => $mapping->remote_accessories_id,
-                    'integration_uuid' => $mapping->integration_uuid,
-                    'accessories_id' => $mapping->accessories_id,
-                    'name' => $mapping->accessory->name,
-                    'quantity' => (int) $row['quantity'],
+                    'item_type' => $line['item_type'],
+                    'remote_item_id' => $line['remote_item_id'],
+                    'integration_uuid' => $line['integration_uuid'] ?? null,
+                    'accessories_id' => $line['accessories_id'],
+                    'item_id' => $line['item_id'],
+                    'name' => $line['name'],
+                    'serial_number' => $line['serial_number'] ?? null,
+                    'quantity' => $line['quantity'],
                 ]);
             }
-
-            foreach ($itemRows as $mappingId) {
-                $mapping = RentalItemMapping::with('item')->whereKey($mappingId)
-                    ->where('remote_system', 'rental')->firstOrFail();
-                abort_unless((int) $mapping->item->divisi_id === (int) $divisionId, 403);
-                $transfer->lines()->create([
-                    'item_type' => 'item',
-                    'remote_item_id' => $mapping->remote_item_id,
-                    'integration_uuid' => $mapping->integration_uuid,
-                    'item_id' => $mapping->item_id,
-                    'name' => $mapping->item->name,
-                    'serial_number' => $mapping->serial_number,
-                    'quantity' => 1,
-                ]);
-            }
-
             return $transfer->load('lines');
         });
 
         $this->sendTransferRequest($transfer);
-
         return redirect()->route('gudang.rental-integration.index')
             ->with('success', 'Permintaan transfer tersimpan. Status sinkronisasi dapat dilihat pada daftar transfer.');
     }
