@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class ItemIn extends Model
 {
     use HasFactory;
-    protected $guarded = [];
+    protected $guarded = [];\n\n    protected $casts = ['is_external' => 'boolean'];
 
     public function cat()
     {
