@@ -39,7 +39,7 @@
                     @if($transfer->direction === 'outgoing' && $transfer->status === 'shipped')
                         <form method="POST" action="{{ route('gudang.rental-integration.receive',$transfer) }}">@csrf @method('PATCH')<button class="btn btn-sm btn-success">Konfirmasi Terima</button></form>
                     @endif
-                    @if($transfer->direction === 'outgoing' && $transfer->status === 'received')
+                    @if($transfer->direction === 'outgoing' && $transfer->status === 'received' && !data_get($transfer->metadata,'status_sync_error'))
                         <form method="POST" action="{{ route('gudang.rental-integration.return',$transfer) }}">@csrf @method('PATCH')<button class="btn btn-sm btn-outline-danger">Retur ke Rental</button></form>
                     @endif
                 </div></td>
