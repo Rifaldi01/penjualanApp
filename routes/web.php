@@ -129,6 +129,7 @@ Route::group(['middleware' => ['auth:web', 'role:gudang'], 'prefix' => 'gudang']
     Route::patch('/integrasi-rental/{transfer}/ship', [RentalIntegrationController::class, 'ship'])->name('gudang.rental-integration.ship');
     Route::patch('/integrasi-rental/{transfer}/receive', [RentalIntegrationController::class, 'receive'])->name('gudang.rental-integration.receive');
     Route::patch('/integrasi-rental/{transfer}/return', [RentalIntegrationController::class, 'returnTransfer'])->name('gudang.rental-integration.return');
+    Route::patch('/integrasi-rental/{transfer}/confirm-return', [RentalIntegrationController::class, 'confirmReturn'])->name('gudang.rental-integration.confirm-return');
 
     //Retur Sales
     Route::get('/return-sales', [ReturnController::class, 'salesReturn'])->name('gudang.return.index');
