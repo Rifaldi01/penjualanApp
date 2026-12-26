@@ -115,6 +115,7 @@ Route::group(['middleware' => ['auth:web', 'role:gudang'], 'prefix' => 'gudang']
 
     // Integrasi stok RentalAdhijasa
     Route::get('/integrasi-rental', [RentalIntegrationController::class, 'index'])->name('gudang.rental-integration.index');
+    Route::post('/integrasi-rental/notifikasi/read', [RentalIntegrationController::class, 'markNotificationsRead'])->name('gudang.rental-integration.notifications.read');
     Route::get('/integrasi-rental/mapping', [RentalIntegrationController::class, 'mappings'])->name('gudang.rental-integration.mappings');
     Route::post('/integrasi-rental/mapping/accessory', [RentalIntegrationController::class, 'storeAccessoryMapping'])->name('gudang.rental-integration.mapping.accessory');
     Route::post('/integrasi-rental/mapping/item', [RentalIntegrationController::class, 'storeItemMapping'])->name('gudang.rental-integration.mapping.item');
