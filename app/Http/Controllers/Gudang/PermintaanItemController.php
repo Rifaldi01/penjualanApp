@@ -93,13 +93,16 @@ class PermintaanItemController extends Controller
         // Validasi input
         $validated = $request->validate([
             'divisi_id_asal' => 'required|exists:divisis,id',
-            'item_in_id.*' => 'required|exists:item_ins,id', // Memastikan ID Item yang diminta valid
+            'item_in_id' => 'required|array|min:1',
+            'item_in_id.*' => 'required|distinct|exists:item_ins,id', // Memastikan ID Item yang diminta valid
+            'jumlah' => 'required|array|min:1',
             'jumlah.*' => 'required|integer|min:1', // Validasi jumlah yang diminta
         ]);
 
         $divisiAsal = $validated['divisi_id_asal'];
         $availableCount = ItemIn::whereIn('id', $validated['item_in_id'])
-            ->where('divisi_id', $divisiAsal)->where('is_external', false)->count();
+            ->where('divisi_id', $divisiAsal)->where('is_external', false)
+            ->whereIn('no_seri', Item::where('is_external', false)->select('no_seri'))->count();
         if ($availableCount !== count($validated['item_in_id'])) {
             return back()->withInput()->withErrors('Satu atau lebih Item sedang tidak tersedia atau sudah berada di luar PenjualanApp.');
         }
