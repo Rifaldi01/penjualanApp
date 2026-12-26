@@ -20,7 +20,13 @@ class RentalIntegrationController extends Controller
 {
     public function index()
     {
-        $transfers = RentalIntegrationTransfer::with('lines')->latest()->paginate(20);
+        $divisionId = auth()->user()->divisi_id;
+        $transfers = RentalIntegrationTransfer::with('lines')
+            ->where(function ($query) use ($divisionId) {
+                $query->where('source_division_id', $divisionId)
+                    ->orWhere('destination_division_id', $divisionId);
+            })
+            ->latest()->paginate(20);
         return view('gudang.rental-integration.index', compact('transfers'));
     }
 
