@@ -31,8 +31,8 @@
                         </div>
                     </li>
 
-                    <li class="nav-item dropdown dropdown-large">
-                        <a class="nav-link position-relative" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false" title="Notifikasi permintaan Rental" data-rental-integration-notification-trigger>
+                    <li class="nav-item position-relative">
+                        <a class="nav-link position-relative" href="#" role="button" aria-expanded="false" title="Notifikasi permintaan Rental" data-rental-integration-notification-trigger>
                             <i class="bx bx-bell fs-4 text-white"></i>
                             @if($rentalIntegrationNotifications->count())
                                 <span id="rental-integration-notification-badge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">{{ $rentalIntegrationNotifications->count() }}</span>
@@ -40,7 +40,7 @@
                                 <span id="rental-integration-notification-badge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none">0</span>
                             @endif
                         </a>
-                        <div class="dropdown-menu dropdown-menu-end p-2" style="min-width: 320px; max-width: 380px;">
+                        <div class="position-absolute end-0 mt-2 bg-white border rounded shadow-lg p-2 d-none" data-rental-integration-notification-panel style="z-index: 1080; min-width: 320px; max-width: min(380px, 90vw); max-height: 70vh; overflow-y: auto;">
                             <h6 class="px-2 py-1 mb-1">Permintaan Rental</h6>
                             <div class="header-notifications-list">
                                 @forelse($rentalIntegrationNotifications as $notification)
@@ -95,40 +95,62 @@
 </header>
 
 @auth
-@if(auth()->user()->hasRole('gudang') && auth()->user()->divisi_id)
-@push('js')
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const trigger = document.querySelector('[data-rental-integration-notification-trigger]');
+    const panel = document.querySelector('[data-rental-integration-notification-panel]');
     const badge = document.getElementById('rental-integration-notification-badge');
+    let markedAsRead = false;
 
-    if (trigger) {
-        trigger.addEventListener('show.bs.dropdown', function () {
-            fetch(@json(route('gudang.rental-integration.notifications.read')), {
-                method: 'POST',
-                headers: {
-                    'X-CSRF-TOKEN': @json(csrf_token()),
-                    'Accept': 'application/json',
-                    'X-Requested-With': 'XMLHttpRequest'
-                },
-                credentials: 'same-origin'
-            }).then(response => {
-                if (!response.ok) throw new Error('Gagal menandai notifikasi telah dibaca.');
-                if (badge) {
-                    badge.textContent = '0';
-                    badge.classList.add('d-none');
+    if (trigger && panel) {
+        trigger.addEventListener('click', async function (event) {
+            event.preventDefault();
+            const willOpen = panel.classList.contains('d-none');
+            panel.classList.toggle('d-none', !willOpen);
+            trigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+
+            if (willOpen && !markedAsRead) {
+                try {
+                    const response = await fetch(@json(route('gudang.rental-integration.notifications.read')), {
+                        method: 'POST',
+                        headers: {
+                            'X-CSRF-TOKEN': @json(csrf_token()),
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        },
+                        credentials: 'same-origin'
+                    });
+                    if (!response.ok) throw new Error('Gagal menandai notifikasi telah dibaca.');
+                    markedAsRead = true;
+                    if (badge) badge.classList.add('d-none');
+                } catch (error) {
+                    console.error(error);
                 }
-            }).catch(error => console.error(error));
+            }
+        });
+
+        document.addEventListener('click', function (event) {
+            if (!panel.contains(event.target) && !trigger.contains(event.target)) {
+                panel.classList.add('d-none');
+                trigger.setAttribute('aria-expanded', 'false');
+            }
+        });
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') {
+                panel.classList.add('d-none');
+                trigger.setAttribute('aria-expanded', 'false');
+            }
         });
     }
 
+    @if(auth()->user()->hasRole('gudang') && auth()->user()->divisi_id)
     if (window.Echo) {
         window.Echo.private('integration.division.{{ (int) auth()->user()->divisi_id }}')
             .listen('.integration.transfer.requested', function () { window.location.reload(); })
             .listen('.integration.transfer.return.requested', function () { window.location.reload(); });
     }
+    @endif
 });
 </script>
-@endpush
-@endif
 @endauth
