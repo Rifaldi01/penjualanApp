@@ -198,22 +198,20 @@ class RentalIntegrationApiController extends Controller
         $transfer = DB::transaction(function () use ($data, $uuid) {
             $transfer = RentalIntegrationTransfer::with('lines')->where('transfer_uuid', $uuid)->lockForUpdate()->firstOrFail();
 
+            if ($transfer->status === $data['status']) {
+                return $transfer;
+            }
+
             $transitions = $transfer->direction === 'outgoing'
                 ? [
                     'pending' => ['approved', 'rejected', 'cancelled'],
-                    'approved' => ['preparing', 'shipped', 'cancelled'],
+                    'approved' => ['preparing', 'cancelled'],
                     'preparing' => ['shipped', 'cancelled'],
-                    'shipped' => ['received'],
-                    'received' => ['returned'],
                 ]
                 : [
                     'shipped' => ['received'],
                     'received' => ['returned'],
                 ];
-
-            if ($transfer->status === $data['status']) {
-                return $transfer;
-            }
 
             abort_unless(in_array($data['status'], $transitions[$transfer->status] ?? [], true), 422, 'Transisi status transfer tidak valid.');
 
