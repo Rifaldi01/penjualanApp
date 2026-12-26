@@ -550,4 +550,30 @@ class RentalIntegrationController extends Controller
     {
         $transfer->update(['metadata' => array_merge($transfer->metadata ?? [], $values)]);
     }
+
+    public function markNotificationsRead()
+    {
+        abort_unless(auth()->user()->hasRole('gudang') && auth()->user()->divisi_id, 403);
+
+        $transfers = RentalIntegrationTransfer::query()
+            ->where('direction', 'incoming')
+            ->where('source_division_id', auth()->user()->divisi_id)
+            ->whereIn('status', ['pending', 'return_requested'])
+            ->get(['id', 'status']);
+
+        $now = now();
+        foreach ($transfers as $transfer) {
+            \\App\\Models\\RentalIntegrationNotificationRead::query()->insertOrIgnore([
+                'user_id' => auth()->id(),
+                'transfer_id' => $transfer->id,
+                'notification_type' => $transfer->status === 'return_requested' ? 'return' : 'request',
+                'read_at' => $now,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ]);
+        }
+
+        return response()->json(['success' => true]);
+    }
+
 }
