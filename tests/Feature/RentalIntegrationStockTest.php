@@ -128,6 +128,21 @@ class RentalIntegrationStockTest extends TestCase
         return $transfer->load('lines');
     }
 
+    public function test_shipping_is_blocked_until_transfer_is_prepared(): void
+    {
+        [$user, $divisionId] = $this->makeWarehouseUser();
+        $stock = $this->makeStock($divisionId, 10);
+        $transfer = $this->makeTransfer($divisionId, 'incoming', 'approved', $stock);
+
+        $this->actingAs($user, 'web')
+            ->patch('/gudang/integrasi-rental/'.$transfer->id.'/ship')
+            ->assertStatus(409);
+
+        $this->assertDatabaseHas('accessories', ['id' => $stock[0], 'stok' => 10]);
+        $this->assertDatabaseHas('items', ['id' => $stock[1], 'is_external' => 0]);
+        $this->assertDatabaseHas('item_ins', ['id' => $stock[2], 'is_external' => 0]);
+    }
+
     public function test_shipping_a_rental_request_decrements_accessories_and_holds_item(): void
     {
         [$user, $divisionId] = $this->makeWarehouseUser();
