@@ -34,7 +34,7 @@ class RentalIntegrationApiController extends Controller
         $items = RentalItemMapping::with('item')
             ->where('remote_system', 'rental')
             ->get()
-            ->filter(fn ($mapping) => $mapping->item !== null && ItemIn::where('no_seri', $mapping->serial_number)->where('is_external', false)->exists())
+            ->filter(fn ($mapping) => $mapping->item !== null && !$mapping->item->is_external && (int) $mapping->item->status === 0 && ItemIn::where('no_seri', $mapping->serial_number)->where('is_external', false)->exists())
             ->map(fn ($mapping) => [
                 'item_type' => 'item',
                 'remote_item_id' => (int) $mapping->item_id,
