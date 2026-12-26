@@ -123,16 +123,18 @@ class RentalIntegrationApiController extends Controller
                 'quantity' => (int) $mapping->accessory->stok,
             ])->values();
 
-        $items = RentalItemMapping::with('item')
-            ->where('remote_system', 'rental')
+        $items = Item::query()
+            ->where('is_external', false)
+            ->where('status', 0)
+            ->whereNotNull('no_seri')
             ->get()
-            ->filter(fn ($mapping) => $mapping->item !== null && !$mapping->item->is_external && (int) $mapping->item->status === 0 && ItemIn::where('no_seri', $mapping->serial_number)->where('is_external', false)->exists())
-            ->map(fn ($mapping) => [
+            ->filter(fn ($item) => $item->no_seri !== '' && ItemIn::where('no_seri', $item->no_seri)
+                ->where('divisi_id', $item->divisi_id)->where('is_external', false)->exists())
+            ->map(fn ($item) => [
                 'item_type' => 'item',
-                'remote_item_id' => (int) $mapping->item_id,
-                'integration_uuid' => $mapping->integration_uuid,
-                'name' => $mapping->item->name,
-                'serial_number' => $mapping->serial_number,
+                'remote_item_id' => (int) $item->id,
+                'name' => $item->name,
+                'serial_number' => $item->no_seri,
                 'quantity' => 1,
             ])->values();
 
@@ -155,7 +157,7 @@ class RentalIntegrationApiController extends Controller
             'lines' => ['required', 'array', 'min:1', 'max:100'],
             'lines.*.item_type' => ['required', Rule::in(['accessory', 'item'])],
             'lines.*.remote_item_id' => ['required', 'integer', 'min:1'],
-            'lines.*.integration_uuid' => ['required', 'uuid'],
+            'lines.*.integration_uuid' => ['nullable', 'uuid'],
             'lines.*.name' => ['required', 'string', 'max:255'],
             'lines.*.serial_number' => ['nullable', 'string', 'max:120'],
             'lines.*.quantity' => ['required', 'integer', 'min:1'],
@@ -187,20 +189,18 @@ class RentalIntegrationApiController extends Controller
                     return response()->json(['message' => 'Setiap Item wajib memiliki nomor seri dan quantity satu.', 'line' => $index], 422);
                 }
 
-                $mapping = RentalItemMapping::where('integration_uuid', $line['integration_uuid'])
-                    ->where('remote_system', 'rental')
-                    ->where('remote_item_id', $line['remote_item_id'])
-                    ->where('serial_number', $line['serial_number'])
+                $item = Item::whereKey($line['remote_item_id'])
+                    ->where('no_seri', $line['serial_number'])
+                    ->lockForUpdate()
                     ->first();
-
-                $item = $mapping ? Item::whereKey($mapping->item_id)->where('no_seri', $line['serial_number'])->first() : null;
-                $itemIn = ItemIn::where('no_seri', $line['serial_number'])->where('divisi_id', $item?->divisi_id)->first();
-                if (!$mapping || !$item || $item->is_external || (int) $item->status !== 0 || !$itemIn || $itemIn->is_external) {
+                $itemIn = ItemIn::where('no_seri', $line['serial_number'])
+                    ->where('divisi_id', $item?->divisi_id)->lockForUpdate()->first();
+                if (!$item || $item->is_external || (int) $item->status !== 0 || !$itemIn || $itemIn->is_external) {
                     return response()->json(['message' => 'Mapping Item tidak ditemukan, nomor seri tidak cocok, atau Item sedang tidak tersedia.', 'line' => $index], 422);
                 }
 
                 $divisionIds[] = (int) $item->divisi_id;
-                $line['item_id'] = $mapping->item_id;
+                $line['item_id'] = $item->id;
                 $line['accessories_id'] = null;
             }
 
