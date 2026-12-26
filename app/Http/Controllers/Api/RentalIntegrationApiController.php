@@ -161,7 +161,7 @@ class RentalIntegrationApiController extends Controller
             'transfer_uuid' => ['required', 'uuid'],
             'requester_system' => ['required', Rule::in(['rental'])],
             'provider_system' => ['required', Rule::in(['penjualan'])],
-            'source_division_id' => ['required', 'integer', 'min:1', 'exists:divisis,id'],
+            'source_division_id' => ['nullable', 'integer', 'min:1', 'exists:divisis,id'],
             'reference' => ['nullable', 'string', 'max:120'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'lines' => ['required', 'array', 'min:1', 'max:100'],
@@ -229,10 +229,10 @@ class RentalIntegrationApiController extends Controller
         }
 
         $divisionIds = array_values(array_unique($divisionIds));
-        if (count($divisionIds) !== 1 || $divisionIds[0] !== (int) $data['source_division_id']) {
+        if (count($divisionIds) !== 1 || (!empty($data['source_division_id']) && $divisionIds[0] !== (int) $data['source_division_id'])) {
             return response()->json(['message' => 'Semua barang harus berasal dari divisi PenjualanApp yang dipilih.'], 422);
         }
-        $sourceDivisionId = (int) $data['source_division_id'];
+        $sourceDivisionId = (int) ($data['source_division_id'] ?? $divisionIds[0]);
 
         $requestHash = hash('sha256', json_encode([
             'requester_system' => $data['requester_system'],
