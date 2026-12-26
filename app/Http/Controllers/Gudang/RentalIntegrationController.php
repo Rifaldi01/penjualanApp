@@ -192,7 +192,7 @@ class RentalIntegrationController extends Controller
                 } else {
                     $catalogError = 'Katalog RentalAdhijasa tidak dapat dimuat (HTTP '.$response->status().').';
                 }
-            } catch (\\Throwable $exception) {
+            } catch (\Throwable $exception) {
                 report($exception);
                 $catalogError = 'RentalAdhijasa tidak dapat dihubungi. Pastikan URL dan server integrasi aktif.';
             }
