@@ -20,5 +20,5 @@ Broadcast::channel('sidebar.{divisi}', function ($user, $divisi) {
 });
 
 Broadcast::channel('integration.division.{divisionId}', function ($user, $divisionId) {
-    return (int) $user->divisi_id === (int) $divisionId;
+    return $user->hasRole('gudang') && (int) $user->divisi_id === (int) $divisionId;
 });
