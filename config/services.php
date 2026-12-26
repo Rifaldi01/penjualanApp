@@ -14,11 +14,6 @@ return [
     |
     */
 
-    'adhijasa_integration' => [
-        'partner_url' => env('ADHIJASA_RENTAL_API_URL'),
-        'token' => env('ADHIJASA_INTEGRATION_TOKEN'),
-    ],
-
     'mailgun' => [
         'domain' => env('MAILGUN_DOMAIN'),
         'secret' => env('MAILGUN_SECRET'),

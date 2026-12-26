@@ -15,7 +15,6 @@ use App\Http\Controllers\manager\PermintaanController;
 use App\Http\Controllers\manager\ReturController;
 use App\Http\Controllers\manager\AccessoriesBalanceController;
 use App\Http\Controllers\manager\CicilanController;
-use App\Http\Controllers\manager\IntegrationTransferController;
 
 
 /*
@@ -129,16 +128,6 @@ Route::group(['middleware' => ['auth:web', 'role:manager'], 'prefix' => 'manager
     Route::get('/user-status', [DashboardController::class, 'userStatus'])
         ->name('manager.user.status');
     //end
-
-    // Integrasi AdhijasaRental
-    Route::get('/integration-transfers', [IntegrationTransferController::class, 'index'])->name('manager.integration-transfers.index');
-    Route::get('/integration-transfers/create', [IntegrationTransferController::class, 'create'])->name('manager.integration-transfers.create');
-    Route::post('/integration-transfers', [IntegrationTransferController::class, 'store'])->name('manager.integration-transfers.store');
-    Route::get('/integration-transfers/{transfer}', [IntegrationTransferController::class, 'show'])->name('manager.integration-transfers.show');
-    Route::patch('/integration-transfers/{transfer}/approve', [IntegrationTransferController::class, 'approve'])->name('manager.integration-transfers.approve');
-    Route::patch('/integration-transfers/{transfer}/ship', [IntegrationTransferController::class, 'ship'])->name('manager.integration-transfers.ship');
-    Route::patch('/integration-transfers/{transfer}/receive', [IntegrationTransferController::class, 'receive'])->name('manager.integration-transfers.receive');
-    Route::patch('/integration-transfers/{transfer}/reject', [IntegrationTransferController::class, 'reject'])->name('manager.integration-transfers.reject');
 
     //cicilan
     // cicilan manager
