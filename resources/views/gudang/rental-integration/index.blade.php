@@ -1,0 +1,50 @@
+@extends('layouts.app')
+@section('title', 'Integrasi RentalAdhijasa')
+@section('content')
+<div class="container-fluid">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <div><h3 class="mb-1">Integrasi RentalAdhijasa</h3><p class="text-muted mb-0">Permintaan Accessories dan Item lintas aplikasi.</p></div>
+        <div class="d-flex gap-2">
+            <a href="{{ route('gudang.rental-integration.mappings') }}" class="btn btn-outline-secondary">Mapping Barang</a>
+            <a href="{{ route('gudang.rental-integration.create') }}" class="btn btn-primary">Buat Permintaan ke Rental</a>
+        </div>
+    </div>
+    <div class="card"><div class="table-responsive"><table class="table table-hover align-middle mb-0">
+        <thead><tr><th>UUID Transfer</th><th>Arah</th><th>Barang</th><th>Status</th><th>Tanggal</th><th>Aksi</th></tr></thead>
+        <tbody>
+        @forelse($transfers as $transfer)
+            <tr>
+                <td><code>{{ $transfer->transfer_uuid }}</code><br><small>{{ $transfer->reference ?: 'Tanpa referensi' }}</small></td>
+                <td>{{ $transfer->direction === 'incoming' ? 'Dari Rental' : 'Ke Rental' }}</td>
+                <td><ul class="mb-0 ps-3">@foreach($transfer->lines as $line)<li>{{ $line->name }} — {{ $line->item_type === 'item' ? $line->serial_number : 'Qty '.$line->quantity }}</li>@endforeach</ul></td>
+                <td><span class="badge bg-secondary">{{ ucfirst(str_replace('_',' ',$transfer->status)) }}</span>
+                    @if(data_get($transfer->metadata,'sync_error'))<div class="text-danger small">{{ data_get($transfer->metadata,'sync_error') }}</div>@endif
+                    @if(data_get($transfer->metadata,'status_sync_error'))<div class="text-danger small">{{ data_get($transfer->metadata,'status_sync_error') }}</div>@endif
+                </td>
+                <td>{{ $transfer->created_at?->format('d/m/Y H:i') }}</td>
+                <td><div class="d-flex flex-wrap gap-1">
+                    @if($transfer->direction === 'incoming' && $transfer->status === 'pending')
+                        <form method="POST" action="{{ route('gudang.rental-integration.approve',$transfer) }}">@csrf @method('PATCH')<button class="btn btn-sm btn-success">Setujui</button></form>
+                        <form method="POST" action="{{ route('gudang.rental-integration.reject',$transfer) }}">@csrf @method('PATCH')<input type="hidden" name="reason" value="Ditolak oleh Gudang"><button class="btn btn-sm btn-outline-danger">Tolak</button></form>
+                    @endif
+                    @if($transfer->direction === 'incoming' && $transfer->status === 'approved')
+                        <form method="POST" action="{{ route('gudang.rental-integration.prepare',$transfer) }}">@csrf @method('PATCH')<button class="btn btn-sm btn-primary">Siapkan</button></form>
+                    @endif
+                    @if($transfer->direction === 'incoming' && $transfer->status === 'preparing')
+                        <form method="POST" action="{{ route('gudang.rental-integration.ship',$transfer) }}">@csrf @method('PATCH')<button class="btn btn-sm btn-primary">Kirim & Kurangi Stok</button></form>
+                    @endif
+                    @if($transfer->direction === 'outgoing' && $transfer->status === 'shipped')
+                        <form method="POST" action="{{ route('gudang.rental-integration.receive',$transfer) }}">@csrf @method('PATCH')<button class="btn btn-sm btn-success">Konfirmasi Terima</button></form>
+                    @endif
+                    @if($transfer->direction === 'outgoing' && $transfer->status === 'received')
+                        <form method="POST" action="{{ route('gudang.rental-integration.return',$transfer) }}">@csrf @method('PATCH')<button class="btn btn-sm btn-outline-danger">Retur ke Rental</button></form>
+                    @endif
+                </div></td>
+            </tr>
+        @empty
+            <tr><td colspan="6" class="text-center py-4">Belum ada transfer integrasi.</td></tr>
+        @endforelse
+        </tbody>
+    </table></div><div class="card-body">{{ $transfers->links() }}</div></div>
+</div>
+@endsection
