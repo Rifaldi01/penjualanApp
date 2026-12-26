@@ -41,11 +41,11 @@ class RentalIntegrationController extends Controller
     public function storeAccessoryMapping(Request $request)
     {
         $data = $request->validate([
-            'accessories_id' => ['required', 'integer', Rule::exists('accessories', 'id')->where('divisi_id', auth()->user()->divisi_id)],
+            'accessories_id' => ['required', 'integer', Rule::exists('accessories', 'id')->where('divisi_id', auth()->user()->divisi_id), Rule::unique('rental_accessory_mappings', 'accessories_id')->where('remote_system', 'rental')],
             'integration_uuid' => ['required', 'uuid', 'unique:rental_accessory_mappings,integration_uuid'],
         ]);
 
-        RentalAccessoryMapping::create([
+        if (RentalItemMapping::where('integration_uuid', $data['integration_uuid'])->exists()) {\n            return back()->withInput()->withErrors(['integration_uuid' => 'UUID sudah digunakan untuk mapping Item.']);\n        }\n\n        RentalAccessoryMapping::create([
             'accessories_id' => $data['accessories_id'],
             'integration_uuid' => $data['integration_uuid'],
             'remote_system' => 'rental',
@@ -57,11 +57,11 @@ class RentalIntegrationController extends Controller
     public function storeItemMapping(Request $request)
     {
         $data = $request->validate([
-            'item_id' => ['required', 'integer', Rule::exists('items', 'id')->where('divisi_id', auth()->user()->divisi_id)],
+            'item_id' => ['required', 'integer', Rule::exists('items', 'id')->where('divisi_id', auth()->user()->divisi_id), Rule::unique('rental_item_mappings', 'item_id')->where('remote_system', 'rental')],
             'integration_uuid' => ['required', 'uuid', 'unique:rental_item_mappings,integration_uuid'],
         ]);
 
-        $item = Item::findOrFail($data['item_id']);
+        if (RentalAccessoryMapping::where('integration_uuid', $data['integration_uuid'])->exists()) {\n            return back()->withInput()->withErrors(['integration_uuid' => 'UUID sudah digunakan untuk mapping Accessories.']);\n        }\n\n        $item = Item::findOrFail($data['item_id']);
         RentalItemMapping::create([
             'item_id' => $item->id,
             'serial_number' => $item->no_seri,
@@ -171,6 +171,17 @@ class RentalIntegrationController extends Controller
 
         return redirect()->route('gudang.rental-integration.index')
             ->with('success', 'Permintaan transfer tersimpan. Status sinkronisasi dapat dilihat pada daftar transfer.');
+    }
+
+    public function retrySync(RentalIntegrationTransfer $transfer)
+    {
+        abort_unless($transfer->direction === 'outgoing', 404);
+        abort_unless((int) $transfer->requested_by === (int) auth()->id()
+            || (int) $transfer->source_division_id === (int) auth()->user()->divisi_id, 403);
+        abort_unless(in_array($transfer->status, ['pending', 'sync_pending'], true), 409);
+
+        $this->sendTransferRequest($transfer->load('lines'));
+        return back()->with('success', 'Percobaan sinkronisasi ulang selesai. Periksa status dan pesan sinkronisasi.');
     }
 
     public function approve(RentalIntegrationTransfer $transfer)
