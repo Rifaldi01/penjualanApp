@@ -4,7 +4,7 @@
         $rentalIntegrationNotifications = \App\Models\RentalIntegrationTransfer::with('lines')
             ->where('direction', 'incoming')
             ->where('source_division_id', Auth::user()->divisi_id)
-            ->where('status', 'pending')
+            ->whereIn('status', ['pending', 'return_requested'])
             ->latest()
             ->take(6)
             ->get();
@@ -42,8 +42,8 @@
                             <div class="header-notifications-list">
                                 @forelse($rentalIntegrationNotifications as $notification)
                                     <a class="dropdown-item text-wrap border-bottom py-2" href="{{ route('gudang.rental-integration.index') }}">
-                                        <div class="fw-semibold">{{ $notification->reference ?: 'Permintaan Rental #'.$notification->id }}</div>
-                                        <small class="text-muted">{{ $notification->lines->count() }} jenis barang · Status: {{ ucfirst($notification->status) }}</small>
+                                        <div class="fw-semibold">{{ $notification->status === 'return_requested' ? 'Retur dari Rental #'.$notification->id : ($notification->reference ?: 'Permintaan Rental #'.$notification->id) }}</div>
+                                        <small class="text-muted">{{ $notification->lines->count() }} jenis barang · {{ $notification->status === 'return_requested' ? 'Menunggu konfirmasi retur' : 'Status: '.ucfirst($notification->status) }}</small>
                                     </a>
                                 @empty
                                     <div class="dropdown-item text-muted small">Belum ada permintaan baru dari Rental.</div>
@@ -99,6 +99,9 @@ document.addEventListener('DOMContentLoaded', function () {
     if (window.Echo) {
         window.Echo.private('integration.division.{{ (int) auth()->user()->divisi_id }}')
             .listen('.integration.transfer.requested', function () {
+                window.location.reload();
+            })
+            .listen('.integration.transfer.return.requested', function () {
                 window.location.reload();
             });
     }
