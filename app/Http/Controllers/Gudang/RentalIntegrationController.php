@@ -186,9 +186,14 @@ class RentalIntegrationController extends Controller
         abort_unless($transfer->direction === 'outgoing', 404);
         abort_unless((int) $transfer->requested_by === (int) auth()->id()
             || (int) $transfer->source_division_id === (int) auth()->user()->divisi_id, 403);
-        abort_unless(in_array($transfer->status, ['pending', 'sync_pending'], true), 409);
+        if (in_array($transfer->status, ['pending', 'sync_pending'], true) && data_get($transfer->metadata, 'sync_error')) {
+            $this->sendTransferRequest($transfer->load('lines'));
+        } elseif (data_get($transfer->metadata, 'status_sync_error')) {
+            $this->syncRentalStatus($transfer, $transfer->status);
+        } else {
+            abort(409, 'Tidak ada sinkronisasi yang perlu diulang.');
+        }
 
-        $this->sendTransferRequest($transfer->load('lines'));
         return back()->with('success', 'Percobaan sinkronisasi ulang selesai. Periksa status dan pesan sinkronisasi.');
     }
 
