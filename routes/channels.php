@@ -18,3 +18,7 @@ Broadcast::channel('sidebar.{divisi}', function ($user, $divisi) {
     return (int)$user->divisi_id === (int)$divisi;
 
 });
+
+Broadcast::channel('integration.division.{divisionId}', function ($user, $divisionId) {
+    return (int) $user->divisi_id === (int) $divisionId;
+});
