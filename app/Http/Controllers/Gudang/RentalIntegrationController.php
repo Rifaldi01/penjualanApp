@@ -47,43 +47,114 @@ class RentalIntegrationController extends Controller
     public function storeAccessoryMapping(Request $request)
     {
         $data = $request->validate([
-            'accessories_id' => ['required', 'integer', Rule::exists('accessories', 'id')->where('divisi_id', auth()->user()->divisi_id), Rule::unique('rental_accessory_mappings', 'accessories_id')->where('remote_system', 'rental')],
-            'integration_uuid' => ['required', 'uuid', 'unique:rental_accessory_mappings,integration_uuid'],
+            'accessories_id' => ['required', 'integer', Rule::exists('accessories', 'id')->where('divisi_id', auth()->user()->divisi_id)],
+            'remote_accessories_id' => ['required', 'integer', 'min:1'],
         ]);
 
-        if (RentalItemMapping::where('integration_uuid', $data['integration_uuid'])->exists()) {
-            return back()->withInput()->withErrors(['integration_uuid' => 'UUID sudah digunakan untuk mapping Item.']);
+        $existing = RentalAccessoryMapping::where('remote_system', 'rental')
+            ->where('accessories_id', $data['accessories_id'])->first();
+        $remoteUsed = RentalAccessoryMapping::where('remote_system', 'rental')
+            ->where('remote_accessories_id', $data['remote_accessories_id'])
+            ->when($existing, fn ($query) => $query->where('id', '!=', $existing->id))
+            ->exists();
+        if ($remoteUsed) {
+            return back()->withInput()->withErrors(['remote_accessories_id' => 'ID Accessories Rental sudah dipakai mapping lain.']);
         }
 
-        RentalAccessoryMapping::create([
-            'accessories_id' => $data['accessories_id'],
-            'integration_uuid' => $data['integration_uuid'],
-            'remote_system' => 'rental',
+        $uuid = $existing?->integration_uuid ?? (string) Str::uuid();
+        $syncError = $this->syncMappingToRental([
+            'item_type' => 'accessory',
+            'integration_uuid' => $uuid,
+            'local_item_id' => $data['remote_accessories_id'],
+            'remote_item_id' => $data['accessories_id'],
         ]);
+        if ($syncError) {
+            return back()->withInput()->withErrors(['mapping' => $syncError]);
+        }
 
-        return back()->with('success', 'Mapping Accessories tersimpan.');
+        if ($existing) {
+            $existing->update(['remote_accessories_id' => $data['remote_accessories_id']]);
+        } else {
+            RentalAccessoryMapping::create([
+                'accessories_id' => $data['accessories_id'],
+                'remote_accessories_id' => $data['remote_accessories_id'],
+                'integration_uuid' => $uuid,
+                'remote_system' => 'rental',
+            ]);
+        }
+
+        return back()->with('success', 'Mapping Accessories tersimpan dan tersinkron ke RentalAdhijasa.');
     }
 
     public function storeItemMapping(Request $request)
     {
         $data = $request->validate([
-            'item_id' => ['required', 'integer', Rule::exists('items', 'id')->where('divisi_id', auth()->user()->divisi_id), Rule::unique('rental_item_mappings', 'item_id')->where('remote_system', 'rental')],
-            'integration_uuid' => ['required', 'uuid', 'unique:rental_item_mappings,integration_uuid'],
+            'item_id' => ['required', 'integer', Rule::exists('items', 'id')->where('divisi_id', auth()->user()->divisi_id)],
+            'remote_item_id' => ['required', 'integer', 'min:1'],
         ]);
-
-        if (RentalAccessoryMapping::where('integration_uuid', $data['integration_uuid'])->exists()) {
-            return back()->withInput()->withErrors(['integration_uuid' => 'UUID sudah digunakan untuk mapping Accessories.']);
-        }
 
         $item = Item::findOrFail($data['item_id']);
-        RentalItemMapping::create([
-            'item_id' => $item->id,
-            'serial_number' => $item->no_seri,
-            'integration_uuid' => $data['integration_uuid'],
-            'remote_system' => 'rental',
-        ]);
+        $existing = RentalItemMapping::where('remote_system', 'rental')
+            ->where('item_id', $item->id)->first();
+        $remoteUsed = RentalItemMapping::where('remote_system', 'rental')
+            ->where('remote_item_id', $data['remote_item_id'])
+            ->when($existing, fn ($query) => $query->where('id', '!=', $existing->id))
+            ->exists();
+        if ($remoteUsed) {
+            return back()->withInput()->withErrors(['remote_item_id' => 'ID Item Rental sudah dipakai mapping lain.']);
+        }
 
-        return back()->with('success', 'Mapping Item tersimpan. UUID harus sama dengan mapping di RentalAdhijasa.');
+        $uuid = $existing?->integration_uuid ?? (string) Str::uuid();
+        $syncError = $this->syncMappingToRental([
+            'item_type' => 'item',
+            'integration_uuid' => $uuid,
+            'local_item_id' => $data['remote_item_id'],
+            'remote_item_id' => $item->id,
+            'serial_number' => $item->no_seri,
+        ]);
+        if ($syncError) {
+            return back()->withInput()->withErrors(['mapping' => $syncError]);
+        }
+
+        if ($existing) {
+            $existing->update(['remote_item_id' => $data['remote_item_id'], 'serial_number' => $item->no_seri]);
+        } else {
+            RentalItemMapping::create([
+                'item_id' => $item->id,
+                'remote_item_id' => $data['remote_item_id'],
+                'serial_number' => $item->no_seri,
+                'integration_uuid' => $uuid,
+                'remote_system' => 'rental',
+            ]);
+        }
+
+        return back()->with('success', 'Mapping Item tersimpan dan tersinkron ke RentalAdhijasa.');
+    }
+
+    private function syncMappingToRental(array $mapping): ?string
+    {
+        $baseUrl = rtrim((string) config('services.rental_integration.rental_url'), '/');
+        $secret = (string) config('services.rental_integration.shared_secret');
+
+        if ($baseUrl === '' || $secret === '') {
+            return 'URL RentalAdhijasa atau shared secret belum dikonfigurasi. Mapping tidak disimpan.';
+        }
+
+        try {
+            $response = Http::acceptJson()
+                ->withHeaders(['X-Integration-Key' => $secret])
+                ->timeout(15)
+                ->post($baseUrl.'/api/integration/v1/mappings', $mapping);
+
+            if (!$response->successful()) {
+                return 'Sinkronisasi mapping ke RentalAdhijasa gagal (HTTP '.$response->status().'): '.substr((string) $response->json('message', $response->body()), 0, 300);
+            }
+
+            return null;
+        } catch (\\Throwable $exception) {
+            report($exception);
+            return 'RentalAdhijasa tidak dapat dihubungi. Mapping tidak disimpan di PenjualanApp.';
+        }
     }
 
     public function destroyAccessoryMapping(RentalAccessoryMapping $mapping)
