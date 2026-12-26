@@ -39,7 +39,7 @@ class RentalIntegrationApiController extends Controller
                 })->first();
 
             if ($mapping && ((int) $mapping->accessories_id !== (int) $data['local_item_id']
-                || (int) $mapping->remote_accessories_id !== (int) $data['remote_item_id'])) {
+                || ($mapping->remote_accessories_id !== null && (int) $mapping->remote_accessories_id !== (int) $data['remote_item_id']))) {
                 return response()->json(['message' => 'ID Accessories PenjualanApp atau Rental sudah terhubung ke barang lain.'], 409);
             }
 
@@ -54,8 +54,11 @@ class RentalIntegrationApiController extends Controller
                     'integration_uuid' => $data['integration_uuid'],
                     'remote_system' => 'rental',
                 ]);
-            } elseif ($mapping->integration_uuid !== $data['integration_uuid']) {
-                $mapping->update(['integration_uuid' => $data['integration_uuid']]);
+            } else {
+                $mapping->update([
+                    'remote_accessories_id' => $data['remote_item_id'],
+                    'integration_uuid' => $data['integration_uuid'],
+                ]);
             }
         } else {
             if (empty($data['serial_number'])) {
@@ -73,7 +76,7 @@ class RentalIntegrationApiController extends Controller
                 })->first();
 
             if ($mapping && ((int) $mapping->item_id !== (int) $data['local_item_id']
-                || (int) $mapping->remote_item_id !== (int) $data['remote_item_id']
+                || ($mapping->remote_item_id !== null && (int) $mapping->remote_item_id !== (int) $data['remote_item_id'])
                 || $mapping->serial_number !== $data['serial_number'])) {
                 return response()->json(['message' => 'ID Item atau nomor seri sudah terhubung ke barang lain.'], 409);
             }
@@ -90,8 +93,11 @@ class RentalIntegrationApiController extends Controller
                     'integration_uuid' => $data['integration_uuid'],
                     'remote_system' => 'rental',
                 ]);
-            } elseif ($mapping->integration_uuid !== $data['integration_uuid']) {
-                $mapping->update(['integration_uuid' => $data['integration_uuid']]);
+            } else {
+                $mapping->update([
+                    'remote_item_id' => $data['remote_item_id'],
+                    'integration_uuid' => $data['integration_uuid'],
+                ]);
             }
         }
 
