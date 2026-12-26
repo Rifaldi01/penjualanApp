@@ -45,7 +45,11 @@ class RentalIntegrationController extends Controller
             'integration_uuid' => ['required', 'uuid', 'unique:rental_accessory_mappings,integration_uuid'],
         ]);
 
-        if (RentalItemMapping::where('integration_uuid', $data['integration_uuid'])->exists()) {\n            return back()->withInput()->withErrors(['integration_uuid' => 'UUID sudah digunakan untuk mapping Item.']);\n        }\n\n        RentalAccessoryMapping::create([
+        if (RentalItemMapping::where('integration_uuid', $data['integration_uuid'])->exists()) {
+            return back()->withInput()->withErrors(['integration_uuid' => 'UUID sudah digunakan untuk mapping Item.']);
+        }
+
+        RentalAccessoryMapping::create([
             'accessories_id' => $data['accessories_id'],
             'integration_uuid' => $data['integration_uuid'],
             'remote_system' => 'rental',
@@ -61,7 +65,11 @@ class RentalIntegrationController extends Controller
             'integration_uuid' => ['required', 'uuid', 'unique:rental_item_mappings,integration_uuid'],
         ]);
 
-        if (RentalAccessoryMapping::where('integration_uuid', $data['integration_uuid'])->exists()) {\n            return back()->withInput()->withErrors(['integration_uuid' => 'UUID sudah digunakan untuk mapping Accessories.']);\n        }\n\n        $item = Item::findOrFail($data['item_id']);
+        if (RentalAccessoryMapping::where('integration_uuid', $data['integration_uuid'])->exists()) {
+            return back()->withInput()->withErrors(['integration_uuid' => 'UUID sudah digunakan untuk mapping Accessories.']);
+        }
+
+        $item = Item::findOrFail($data['item_id']);
         RentalItemMapping::create([
             'item_id' => $item->id,
             'serial_number' => $item->no_seri,
