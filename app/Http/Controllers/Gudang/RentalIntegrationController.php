@@ -243,7 +243,7 @@ class RentalIntegrationController extends Controller
         $this->authorizeIncomingProvider($transfer);
         DB::transaction(function () use ($transfer) {
             $locked = RentalIntegrationTransfer::with('lines')->whereKey($transfer->id)->lockForUpdate()->firstOrFail();
-            abort_unless(in_array($locked->status, ['approved', 'preparing'], true), 409, 'Status transfer tidak valid.');
+            abort_unless($locked->status === 'preparing', 409, 'Transfer belum siap dikirim.');
             abort_if($locked->stock_moved_at, 409, 'Stok transfer ini sudah diproses.');
 
             foreach ($locked->lines as $line) {
