@@ -129,7 +129,9 @@ class RentalIntegrationApiController extends Controller
             ->whereNotNull('no_seri')
             ->get()
             ->filter(fn ($item) => $item->no_seri !== '' && ItemIn::where('no_seri', $item->no_seri)
-                ->where('divisi_id', $item->divisi_id)->where('is_external', false)->exists())
+                ->where('divisi_id', $item->divisi_id)->where('is_external', false)->exists()
+                && !RentalIntegrationTransfer::whereIn('status', ['pending', 'approved', 'preparing', 'shipped'])
+                    ->whereHas('lines', fn ($query) => $query->where('item_type', 'item')->where('serial_number', $item->no_seri))->exists())
             ->map(fn ($item) => [
                 'item_type' => 'item',
                 'remote_item_id' => (int) $item->id,
