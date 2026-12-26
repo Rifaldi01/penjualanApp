@@ -1,7 +1,7 @@
 @php
     $rentalIntegrationNotifications = collect();
     if (Auth::check() && Auth::user()->hasRole('gudang') && Auth::user()->divisi_id) {
-        $rentalIntegrationNotifications = \\App\\Models\\RentalIntegrationTransfer::with('lines')
+        $rentalIntegrationNotifications = \App\Models\RentalIntegrationTransfer::with('lines')
             ->where('direction', 'incoming')
             ->where('source_division_id', Auth::user()->divisi_id)
             ->whereIn('status', ['pending', 'approved', 'preparing', 'shipped'])
