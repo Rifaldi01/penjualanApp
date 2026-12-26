@@ -33,7 +33,7 @@ class ItemController extends Controller
         $text = "Are you sure you want to delete?";
         confirmDelete($title, $text);
         $generator = new \Picqer\Barcode\BarcodeGeneratorPNG();
-        $items = Item::all();
+        $items = Item::where('is_external', false)->get();
         $barcodes = [];
 
         foreach ($items as $item) {
