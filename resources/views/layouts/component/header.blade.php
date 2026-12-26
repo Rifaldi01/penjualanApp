@@ -5,6 +5,7 @@
             ->where('direction', 'incoming')
             ->where('source_division_id', Auth::user()->divisi_id)
             ->whereIn('status', ['pending', 'return_requested'])
+            ->whereRaw("NOT EXISTS (SELECT 1 FROM rental_integration_notification_reads r WHERE r.user_id = ? AND r.transfer_id = rental_integration_transfers.id AND r.notification_type = CASE WHEN rental_integration_transfers.status = 'return_requested' THEN 'return' ELSE 'request' END)", [Auth::id()])
             ->latest()
             ->take(6)
             ->get();
@@ -31,10 +32,12 @@
                     </li>
 
                     <li class="nav-item dropdown dropdown-large">
-                        <a class="nav-link position-relative" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false" title="Notifikasi permintaan Rental">
+                        <a class="nav-link position-relative" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false" title="Notifikasi permintaan Rental" data-rental-integration-notification-trigger>
                             <i class="bx bx-bell fs-4 text-white"></i>
                             @if($rentalIntegrationNotifications->count())
-                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">{{ $rentalIntegrationNotifications->count() }}</span>
+                                <span id="rental-integration-notification-badge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">{{ $rentalIntegrationNotifications->count() }}</span>
+                            @else
+                                <span id="rental-integration-notification-badge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none">0</span>
                             @endif
                         </a>
                         <div class="dropdown-menu dropdown-menu-end p-2" style="min-width: 320px; max-width: 380px;">
@@ -96,14 +99,33 @@
 @push('js')
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+    const trigger = document.querySelector('[data-rental-integration-notification-trigger]');
+    const badge = document.getElementById('rental-integration-notification-badge');
+
+    if (trigger) {
+        trigger.addEventListener('show.bs.dropdown', function () {
+            fetch(@json(route('gudang.rental-integration.notifications.read')), {
+                method: 'POST',
+                headers: {
+                    'X-CSRF-TOKEN': @json(csrf_token()),
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                credentials: 'same-origin'
+            }).then(response => {
+                if (!response.ok) throw new Error('Gagal menandai notifikasi telah dibaca.');
+                if (badge) {
+                    badge.textContent = '0';
+                    badge.classList.add('d-none');
+                }
+            }).catch(error => console.error(error));
+        });
+    }
+
     if (window.Echo) {
         window.Echo.private('integration.division.{{ (int) auth()->user()->divisi_id }}')
-            .listen('.integration.transfer.requested', function () {
-                window.location.reload();
-            })
-            .listen('.integration.transfer.return.requested', function () {
-                window.location.reload();
-            });
+            .listen('.integration.transfer.requested', function () { window.location.reload(); })
+            .listen('.integration.transfer.return.requested', function () { window.location.reload(); });
     }
 });
 </script>
