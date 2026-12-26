@@ -17,6 +17,7 @@ Route::middleware(['auth:sanctum'])->post(
 Route::prefix('integration/v1')->middleware(['rental.integration', 'throttle:60,1'])->group(function () {
     Route::get('/catalog', [RentalIntegrationApiController::class, 'catalog']);
     Route::post('/mappings', [RentalIntegrationApiController::class, 'storeMapping']);
+    Route::post('/mappings', [RentalIntegrationApiController::class, 'storeMapping']);
     Route::post('/transfers', [RentalIntegrationApiController::class, 'storeTransfer']);
     Route::patch('/transfers/{uuid}/status', [RentalIntegrationApiController::class, 'updateStatus']);
 });
