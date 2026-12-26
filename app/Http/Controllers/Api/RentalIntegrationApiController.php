@@ -335,6 +335,7 @@ class RentalIntegrationApiController extends Controller
                     'pending' => ['approved', 'rejected', 'cancelled'],
                     'approved' => ['preparing', 'cancelled'],
                     'preparing' => ['shipped', 'cancelled'],
+                    'return_requested' => ['return_accepted'],
                 ]
                 : [
                     'shipped' => ['received'],
