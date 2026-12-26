@@ -171,7 +171,7 @@ class RentalIntegrationApiController extends Controller
             if ($line['item_type'] === 'accessory') {
                 $mapping = RentalAccessoryMapping::where('integration_uuid', $line['integration_uuid'])
                     ->where('remote_system', 'rental')
-                    ->where('remote_accessories_id', $line['remote_item_id'])
+                    ->where('accessories_id', $line['remote_item_id'])
                     ->first();
 
                 if (!$mapping) {
