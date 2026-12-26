@@ -97,6 +97,11 @@ class PermintaanItemController extends Controller
         ]);
 
         $divisiAsal = $validated['divisi_id_asal'];
+        $availableCount = ItemIn::whereIn('id', $validated['item_in_id'])
+            ->where('divisi_id', $divisiAsal)->where('is_external', false)->count();
+        if ($availableCount !== count($validated['item_in_id'])) {
+            return back()->withInput()->withErrors('Satu atau lebih Item sedang tidak tersedia atau sudah berada di luar PenjualanApp.');
+        }
         $totalJumlah = 0; // Variabel untuk menghitung total jumlah
 
         // Menghitung total jumlah berdasarkan jumlah per item
@@ -184,6 +189,7 @@ class PermintaanItemController extends Controller
     public function fetchAccessories($divisi_id)
     {
         $accessories = ItemIn::where('divisi_id', $divisi_id)
+            ->where('is_external', false)
             ->whereIn('no_seri', function($query) {
                 $query->select('no_seri')->from('items');
             })
@@ -256,6 +262,8 @@ class PermintaanItemController extends Controller
             // Ambil item dari divisi asal
             $itemAsal = ItemIn::where('id', $detail->item_in_id)
                 ->where('divisi_id', $permintaan->divisi_id_asal)
+                ->where('is_external', false)
+                ->lockForUpdate()
                 ->first();
 
             // Pastikan item ditemukan sebelum melakukan update
