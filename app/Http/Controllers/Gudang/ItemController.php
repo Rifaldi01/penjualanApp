@@ -86,7 +86,7 @@ class ItemController extends Controller
         $selectedDivisi = $this->resolveDivisiId($request);
         $divisiList = $canViewAll ? Divisi::where('status', 'active')->whereNotIn('id', self::DIVISI_DISEMBUNYIKAN)->orderBy('name')->get() : collect();
 
-        $items = Item::with(['divisi', 'cat'])
+        $items = Item::with(['divisi', 'cat'])->where('is_external', false)
             ->when($selectedDivisi !== 'all', function ($query) use ($selectedDivisi) {
                 $query->where('divisi_id', $selectedDivisi);
             })
