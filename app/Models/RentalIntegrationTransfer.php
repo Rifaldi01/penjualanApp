@@ -10,15 +10,17 @@ class RentalIntegrationTransfer extends Model
     protected static function booted(): void
     {
         static::saved(function (self $transfer) {
-            $divisionId = (int) ($transfer->source_division_id ?? 0);
-            if ($divisionId > 0) {
-                event(new \App\Events\RentalIntegrationTransferUpdated(
-                    (int) $transfer->id,
-                    $divisionId,
-                    (string) $transfer->direction,
-                    (string) $transfer->status
-                ));
-            }
+            \Illuminate\Support\Facades\DB::afterCommit(function () use ($transfer) {
+                $divisionId = (int) ($transfer->source_division_id ?? 0);
+                if ($divisionId > 0) {
+                    event(new \App\Events\RentalIntegrationTransferUpdated(
+                        (int) $transfer->id,
+                        $divisionId,
+                        (string) $transfer->direction,
+                        (string) $transfer->status
+                    ));
+                }
+            });
         });
     }
 
