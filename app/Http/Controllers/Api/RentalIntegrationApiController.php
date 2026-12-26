@@ -34,7 +34,7 @@ class RentalIntegrationApiController extends Controller
         $items = RentalItemMapping::with('item')
             ->where('remote_system', 'rental')
             ->get()
-            ->filter(fn ($mapping) => $mapping->item !== null)
+            ->filter(fn ($mapping) => $mapping->item !== null && ItemIn::where('no_seri', $mapping->serial_number)->where('is_external', false)->exists())
             ->map(fn ($mapping) => [
                 'item_type' => 'item',
                 'remote_item_id' => (int) $mapping->item_id,
@@ -102,7 +102,7 @@ class RentalIntegrationApiController extends Controller
                     ->first();
 
                 $item = $mapping ? Item::whereKey($mapping->item_id)->where('no_seri', $line['serial_number'])->first() : null;
-                $itemIn = ItemIn::where('no_seri', $line['serial_number'])->first();
+                $itemIn = ItemIn::where('no_seri', $line['serial_number'])->where('divisi_id', $item?->divisi_id)->first();
                 if (!$mapping || !$item || !$itemIn || $itemIn->is_external) {
                     return response()->json(['message' => 'Mapping Item tidak ditemukan, nomor seri tidak cocok, atau Item sedang tidak tersedia.', 'line' => $index], 422);
                 }
