@@ -11,6 +11,7 @@ use App\Models\PermintaanItem;
 use App\Services\SidebarNotificationService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 class PermintaanItemController extends Controller
 {
@@ -249,45 +250,56 @@ class PermintaanItemController extends Controller
     }
     public function approve($id)
     {
-        // Ambil permintaan item beserta relasi terkait
-        $permintaan = PermintaanItem::with(['detailItem', 'divisiAsal', 'divisiTujuan'])->findOrFail($id);
+        $permintaan = PermintaanItem::findOrFail($id);
 
-        // Validasi: Pastikan hanya divisi tujuan yang dapat menyetujui
-        if (Auth::user()->divisi_id != $permintaan->divisi_id_tujuan) {
+        if ((int) Auth::user()->divisi_id !== (int) $permintaan->divisi_id_tujuan) {
             return redirect()->back()->withErrors('Anda tidak berhak menyetujui permintaan ini.');
         }
 
-        // Proses setiap detail item
-        foreach ($permintaan->detailItem as $detail) {
-            // Ambil item dari divisi asal
-            $itemAsal = ItemIn::where('id', $detail->item_in_id)
-                ->where('divisi_id', $permintaan->divisi_id_asal)
-                ->where('is_external', false)
-                ->lockForUpdate()
-                ->first();
+        try {
+            DB::transaction(function () use ($id) {
+                $permintaan = PermintaanItem::with('detailItem')
+                    ->whereKey($id)->lockForUpdate()->firstOrFail();
 
-            // Pastikan item ditemukan sebelum melakukan update
-            if ($itemAsal) {
-                // Update divisi_id pada tabel item_in ke divisi tujuan (yang sedang login)
-                $itemInUpdate = ItemIn::where('id', $detail->item_in_id)
-                    ->update(['divisi_id' => Auth::user()->divisi_id]);
-
-                // Ambil data item berdasarkan no_seri dari tabel items
-                $item = Item::where('no_seri', $itemAsal->no_seri)->first();
-
-                // Pastikan item ditemukan dan update divisi_id pada tabel items
-                if ($item) {
-                    $item->divisi_id = Auth::user()->divisi_id; // Update divisi_id ke divisi tujuan
-                    $item->save(); // Simpan perubahan
+                if ($permintaan->status !== 'pending') {
+                    throw new \RuntimeException('Permintaan Item sudah diproses atau statusnya tidak valid.');
                 }
-            }
+
+                if ($permintaan->detailItem->isEmpty()) {
+                    throw new \RuntimeException('Detail Item pada permintaan ini kosong.');
+                }
+
+                foreach ($permintaan->detailItem as $detail) {
+                    $itemAsal = ItemIn::whereKey($detail->item_in_id)
+                        ->where('divisi_id', $permintaan->divisi_id_asal)
+                        ->where('is_external', false)
+                        ->lockForUpdate()
+                        ->first();
+
+                    if (!$itemAsal) {
+                        throw new \RuntimeException('Item '.$detail->item_in_id.' sudah tidak tersedia di divisi asal.');
+                    }
+
+                    $item = Item::where('no_seri', $itemAsal->no_seri)->lockForUpdate()->first();
+                    if (!$item) {
+                        throw new \RuntimeException('Data master Item '.$itemAsal->no_seri.' tidak ditemukan.');
+                    }
+
+                    $itemAsal->update(['divisi_id' => $permintaan->divisi_id_tujuan]);
+                    $item->update(['divisi_id' => $permintaan->divisi_id_tujuan]);
+                }
+
+                $permintaan->update(['status' => 'diterima']);
+            }, 3);
+        } catch (\Throwable $exception) {
+            report($exception);
+            return redirect()->back()->withErrors($exception->getMessage());
         }
 
-        // Update status permintaan menjadi 'diterima'
-        $permintaan->update(['status' => 'diterima']);
+        $permintaan = PermintaanItem::findOrFail($id);
         SidebarNotificationService::broadcast($permintaan->divisi_id_asal);
         SidebarNotificationService::broadcast($permintaan->divisi_id_tujuan);
-        // Redirect ke halaman permintaan dengan pesan sukses
+
         return redirect()->route('gudang.permintaanitem.index')->with('success', 'Permintaan berhasil diterima.');
     }
     public function receive($id)
