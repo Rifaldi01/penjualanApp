@@ -43,7 +43,11 @@
                         <form method="POST" action="{{ route('gudang.rental-integration.receive',$transfer) }}">@csrf @method('PATCH')<button class="btn btn-sm btn-success">Konfirmasi Terima</button></form>
                     @endif
                     @if($transfer->direction === 'outgoing' && $transfer->status === 'received' && !data_get($transfer->metadata,'status_sync_error'))
-                        <form method="POST" action="{{ route('gudang.rental-integration.return',$transfer) }}">@csrf @method('PATCH')<button class="btn btn-sm btn-outline-danger">Retur ke Rental</button></form>
+                        <form method="POST" action="{{ route('gudang.rental-integration.return',$transfer) }}">@csrf @method('PATCH')<button class="btn btn-sm btn-outline-danger" onclick="return confirm('Ajukan retur ke RentalAdhijasa? Stok baru berubah setelah dikonfirmasi Rental.')">Ajukan Retur ke Rental</button></form>
+                    @elseif($transfer->direction === 'outgoing' && $transfer->status === 'return_requested')
+                        <span class="text-warning">Menunggu konfirmasi retur Rental</span>
+                    @elseif($transfer->direction === 'outgoing' && $transfer->status === 'return_accepted')
+                        <span class="text-success">Retur dikonfirmasi kedua pihak</span>
                     @endif
                 </div></td>
             </tr>
