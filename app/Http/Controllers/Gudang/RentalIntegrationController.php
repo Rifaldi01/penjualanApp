@@ -155,7 +155,7 @@ class RentalIntegrationController extends Controller
                 abort_unless((int) $mapping->accessory->divisi_id === (int) $divisionId, 403);
                 $transfer->lines()->create([
                     'item_type' => 'accessory',
-                    'remote_item_id' => $mapping->accessories_id,
+                    'remote_item_id' => $mapping->remote_accessories_id,
                     'integration_uuid' => $mapping->integration_uuid,
                     'accessories_id' => $mapping->accessories_id,
                     'name' => $mapping->accessory->name,
@@ -169,7 +169,7 @@ class RentalIntegrationController extends Controller
                 abort_unless((int) $mapping->item->divisi_id === (int) $divisionId, 403);
                 $transfer->lines()->create([
                     'item_type' => 'item',
-                    'remote_item_id' => $mapping->item_id,
+                    'remote_item_id' => $mapping->remote_item_id,
                     'integration_uuid' => $mapping->integration_uuid,
                     'item_id' => $mapping->item_id,
                     'name' => $mapping->item->name,
