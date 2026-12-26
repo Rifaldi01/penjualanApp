@@ -122,6 +122,7 @@ Route::group(['middleware' => ['auth:web', 'role:gudang'], 'prefix' => 'gudang']
     Route::delete('/integrasi-rental/mapping/item/{mapping}', [RentalIntegrationController::class, 'destroyItemMapping'])->name('gudang.rental-integration.mapping.item.destroy');
     Route::get('/integrasi-rental/create', [RentalIntegrationController::class, 'create'])->name('gudang.rental-integration.create');
     Route::post('/integrasi-rental', [RentalIntegrationController::class, 'store'])->name('gudang.rental-integration.store');
+    Route::post('/integrasi-rental/{transfer}/retry', [RentalIntegrationController::class, 'retrySync'])->name('gudang.rental-integration.retry');
     Route::patch('/integrasi-rental/{transfer}/approve', [RentalIntegrationController::class, 'approve'])->name('gudang.rental-integration.approve');
     Route::patch('/integrasi-rental/{transfer}/reject', [RentalIntegrationController::class, 'reject'])->name('gudang.rental-integration.reject');
     Route::patch('/integrasi-rental/{transfer}/prepare', [RentalIntegrationController::class, 'prepare'])->name('gudang.rental-integration.prepare');
