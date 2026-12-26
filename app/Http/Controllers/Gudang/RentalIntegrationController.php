@@ -320,6 +320,7 @@ class RentalIntegrationController extends Controller
         DB::transaction(function () use ($transfer) {
             $locked = RentalIntegrationTransfer::with('lines')->whereKey($transfer->id)->lockForUpdate()->firstOrFail();
             abort_unless($locked->status === 'received', 409, 'Transfer belum diterima.');
+            abort_if(data_get($locked->metadata, 'status_sync_error'), 409, 'Status penerimaan belum tersinkron ke RentalAdhijasa. Sinkronkan ulang sebelum retur.');
             abort_if($locked->stock_returned_at, 409, 'Retur stok sudah pernah diproses.');
 
             foreach ($locked->lines as $line) {
