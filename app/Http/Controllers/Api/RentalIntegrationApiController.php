@@ -8,6 +8,7 @@ use App\Models\RentalIntegrationTransfer;
 use App\Models\RentalItemMapping;
 use App\Models\Accessories;
 use App\Models\Item;
+use App\Models\ItemIn;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -69,6 +70,7 @@ class RentalIntegrationApiController extends Controller
         ]);
 
         $mapped = [];
+        $divisionIds = [];
         foreach ($data['lines'] as $index => $line) {
             if ($line['item_type'] === 'accessory') {
                 $mapping = RentalAccessoryMapping::where('integration_uuid', $line['integration_uuid'])
@@ -85,6 +87,7 @@ class RentalIntegrationApiController extends Controller
                     return response()->json(['message' => 'Accessories lokal tidak ditemukan.', 'line' => $index], 422);
                 }
 
+                $divisionIds[] = (int) $accessory->divisi_id;
                 $line['accessories_id'] = $accessory->id;
                 $line['item_id'] = null;
             } else {
@@ -98,16 +101,25 @@ class RentalIntegrationApiController extends Controller
                     ->where('serial_number', $line['serial_number'])
                     ->first();
 
-                if (!$mapping || !Item::whereKey($mapping->item_id)->where('no_seri', $line['serial_number'])->exists()) {
-                    return response()->json(['message' => 'Mapping Item tidak ditemukan atau nomor seri tidak cocok.', 'line' => $index], 422);
+                $item = $mapping ? Item::whereKey($mapping->item_id)->where('no_seri', $line['serial_number'])->first() : null;
+                $itemIn = ItemIn::where('no_seri', $line['serial_number'])->first();
+                if (!$mapping || !$item || !$itemIn || $itemIn->is_external) {
+                    return response()->json(['message' => 'Mapping Item tidak ditemukan, nomor seri tidak cocok, atau Item sedang tidak tersedia.', 'line' => $index], 422);
                 }
 
+                $divisionIds[] = (int) $item->divisi_id;
                 $line['item_id'] = $mapping->item_id;
                 $line['accessories_id'] = null;
             }
 
             $mapped[] = $line;
         }
+
+        $divisionIds = array_values(array_unique($divisionIds));
+        if (count($divisionIds) !== 1) {
+            return response()->json(['message' => 'Semua barang dalam satu permintaan harus berasal dari divisi PenjualanApp yang sama.'], 422);
+        }
+        $sourceDivisionId = $divisionIds[0];
 
         $requestHash = hash('sha256', json_encode([
             'requester_system' => $data['requester_system'],
@@ -118,7 +130,7 @@ class RentalIntegrationApiController extends Controller
         ], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));
 
         try {
-            $transfer = DB::transaction(function () use ($data, $mapped, $requestHash) {
+            $transfer = DB::transaction(function () use ($data, $mapped, $requestHash, $sourceDivisionId) {
                 $existing = RentalIntegrationTransfer::where('transfer_uuid', $data['transfer_uuid'])
                     ->lockForUpdate()
                     ->first();
@@ -139,6 +151,7 @@ class RentalIntegrationApiController extends Controller
                     'requester_system' => 'rental',
                     'provider_system' => 'penjualan',
                     'status' => 'pending',
+                    'source_division_id' => $sourceDivisionId,
                     'reference' => $data['reference'] ?? null,
                     'notes' => $data['notes'] ?? null,
                     'metadata' => ['request_hash' => $requestHash, 'received_via_api' => true],
@@ -183,17 +196,20 @@ class RentalIntegrationApiController extends Controller
         ]);
 
         $transfer = DB::transaction(function () use ($data, $uuid) {
-            $transfer = RentalIntegrationTransfer::where('transfer_uuid', $uuid)->lockForUpdate()->firstOrFail();
+            $transfer = RentalIntegrationTransfer::with('lines')->where('transfer_uuid', $uuid)->lockForUpdate()->firstOrFail();
 
-            abort_unless($transfer->direction === 'outgoing', 409, 'Callback status hanya berlaku untuk permintaan Penjualan ke Rental.');
-
-            $transitions = [
-                'pending' => ['approved', 'rejected', 'cancelled'],
-                'approved' => ['preparing', 'shipped', 'cancelled'],
-                'preparing' => ['shipped', 'cancelled'],
-                'shipped' => ['received'],
-                'received' => ['returned'],
-            ];
+            $transitions = $transfer->direction === 'outgoing'
+                ? [
+                    'pending' => ['approved', 'rejected', 'cancelled'],
+                    'approved' => ['preparing', 'shipped', 'cancelled'],
+                    'preparing' => ['shipped', 'cancelled'],
+                    'shipped' => ['received'],
+                    'received' => ['returned'],
+                ]
+                : [
+                    'shipped' => ['received'],
+                    'received' => ['returned'],
+                ];
 
             if ($transfer->status === $data['status']) {
                 return $transfer;
@@ -201,17 +217,32 @@ class RentalIntegrationApiController extends Controller
 
             abort_unless(in_array($data['status'], $transitions[$transfer->status] ?? [], true), 422, 'Transisi status transfer tidak valid.');
 
-            $updates = ['status' => $data['status']];
-            if ($data['status'] === 'approved') $updates['approved_at'] = now();
-            if ($data['status'] === 'shipped') $updates['shipped_at'] = now();
-            if ($data['status'] === 'received') $updates['received_at'] = now();
-            if ($data['status'] === 'returned') $updates['returned_at'] = now();
-            if (array_key_exists('reference', $data)) $updates['reference'] = $data['reference'];
-            if (array_key_exists('notes', $data)) $updates['notes'] = $data['notes'];
+            if ($transfer->direction === 'incoming' && $data['status'] === 'returned') {
+                abort_if($transfer->stock_returned_at, 409, 'Stok retur sudah pernah diproses.');
 
-            $transfer->update($updates);
+                foreach ($transfer->lines as $line) {
+                    if ($line->item_type === 'accessory') {
+                        $accessory = Accessories::whereKey($line->accessories_id)->lockForUpdate()->firstOrFail();
+                        $accessory->increment('stok', (int) $line->quantity);
+                    } else {
+                        $itemIn = ItemIn::where('no_seri', $line->serial_number)->lockForUpdate()->firstOrFail();
+                        $itemIn->update(['divisi_id' => $transfer->source_division_id, 'is_external' => false]);
+                    }
+                }
+                $transfer->stock_returned_at = now();
+            }
+
+            $transfer->status = $data['status'];
+            if ($data['status'] === 'approved') $transfer->approved_at = now();
+            if ($data['status'] === 'shipped') $transfer->shipped_at = now();
+            if ($data['status'] === 'received') $transfer->received_at = now();
+            if ($data['status'] === 'returned') $transfer->returned_at = now();
+            if (array_key_exists('reference', $data)) $transfer->reference = $data['reference'];
+            if (array_key_exists('notes', $data)) $transfer->notes = $data['notes'];
+            $transfer->save();
+
             return $transfer->fresh();
-        });
+        }, 3);
 
         return response()->json([
             'transfer_uuid' => $transfer->transfer_uuid,
