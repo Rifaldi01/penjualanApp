@@ -413,30 +413,60 @@ class RentalIntegrationController extends Controller
     {
         abort_unless($transfer->direction === 'outgoing', 404);
         abort_unless((int) $transfer->destination_division_id === (int) auth()->user()->divisi_id, 403);
+
+        DB::transaction(function () use ($transfer) {
+            $locked = RentalIntegrationTransfer::whereKey($transfer->id)->lockForUpdate()->firstOrFail();
+            abort_unless($locked->status === 'received', 409, 'Transfer belum diterima.');
+            abort_if(data_get($locked->metadata, 'status_sync_error'), 409, 'Status penerimaan belum tersinkron ke RentalAdhijasa.');
+            abort_if($locked->stock_returned_at, 409, 'Retur sudah pernah diselesaikan.');
+            $locked->update([
+                'status' => 'return_requested',
+                'metadata' => array_merge($locked->metadata ?? [], [
+                    'return_requested_by' => auth()->id(),
+                    'return_requested_at' => now()->toISOString(),
+                ]),
+            ]);
+        }, 3);
+
+        $this->syncRentalStatus($transfer->fresh(), 'return_requested');
+        return back()->with('success', 'Permintaan retur dikirim ke RentalAdhijasa. Stok belum diubah sampai retur dikonfirmasi.');
+    }
+
+    public function confirmReturn(RentalIntegrationTransfer $transfer)
+    {
+        $this->authorizeIncomingProvider($transfer);
+
         DB::transaction(function () use ($transfer) {
             $locked = RentalIntegrationTransfer::with('lines')->whereKey($transfer->id)->lockForUpdate()->firstOrFail();
-            abort_unless($locked->status === 'received', 409, 'Transfer belum diterima.');
-            abort_if(data_get($locked->metadata, 'status_sync_error'), 409, 'Status penerimaan belum tersinkron ke RentalAdhijasa. Sinkronkan ulang sebelum retur.');
-            abort_if($locked->stock_returned_at, 409, 'Retur stok sudah pernah diproses.');
+            abort_unless($locked->status === 'return_requested', 409, 'Tidak ada permintaan retur yang menunggu konfirmasi.');
+            abort_if($locked->stock_returned_at, 409, 'Retur sudah pernah diproses.');
 
             foreach ($locked->lines as $line) {
                 if ($line->item_type === 'accessory') {
                     $accessory = Accessories::whereKey($line->accessories_id)->lockForUpdate()->firstOrFail();
-                    abort_if((int) $accessory->stok < (int) $line->quantity, 422, 'Stok '.$accessory->name.' tidak cukup untuk retur.');
-                    $accessory->decrement('stok', (int) $line->quantity);
+                    abort_unless((int) $accessory->divisi_id === (int) $locked->source_division_id, 403);
+                    $accessory->increment('stok', (int) $line->quantity);
                 } else {
+                    $item = Item::whereKey($line->item_id)->lockForUpdate()->firstOrFail();
                     $itemIn = ItemIn::where('no_seri', $line->serial_number)->lockForUpdate()->firstOrFail();
-                    abort_unless((int) $itemIn->divisi_id === (int) $locked->destination_division_id && !$itemIn->is_external, 422, 'Item tidak berada di divisi penerima atau sudah berada di luar sistem.');
-                    $itemIn->update(['is_external' => true]);
-                    Item::whereKey($line->item_id)->lockForUpdate()->firstOrFail()->update(['is_external' => true]);
+                    $itemIn->update(['divisi_id' => $locked->source_division_id, 'is_external' => false]);
+                    $item->update(['divisi_id' => $locked->source_division_id, 'is_external' => false]);
                 }
             }
 
-            $locked->update(['status' => 'returned', 'returned_at' => now(), 'stock_returned_at' => now()]);
+            $locked->update([
+                'status' => 'return_accepted',
+                'returned_at' => now(),
+                'stock_returned_at' => now(),
+                'metadata' => array_merge($locked->metadata ?? [], [
+                    'return_confirmed_by' => auth()->id(),
+                    'return_confirmed_at' => now()->toISOString(),
+                ]),
+            ]);
         }, 3);
 
-        $this->syncRentalStatus($transfer->fresh(), 'returned');
-        return back()->with('success', 'Retur ke Rental dicatat dan stok lokal diperbarui.');
+        $this->syncRentalStatus($transfer->fresh(), 'return_accepted');
+        return back()->with('success', 'Retur dikonfirmasi. Stok PenjualanApp telah dipulihkan dan konfirmasi dikirim ke RentalAdhijasa.');
     }
 
     private function authorizeIncomingProvider(RentalIntegrationTransfer $transfer): void
