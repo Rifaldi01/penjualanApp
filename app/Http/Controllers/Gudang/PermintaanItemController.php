@@ -280,7 +280,7 @@ class PermintaanItemController extends Controller
                         throw new \RuntimeException('Item '.$detail->item_in_id.' sudah tidak tersedia di divisi asal.');
                     }
 
-                    $item = Item::where('no_seri', $itemAsal->no_seri)->lockForUpdate()->first();
+                    $item = Item::where('no_seri', $itemAsal->no_seri)->where('is_external', false)->lockForUpdate()->first();
                     if (!$item) {
                         throw new \RuntimeException('Data master Item '.$itemAsal->no_seri.' tidak ditemukan.');
                     }
