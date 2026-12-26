@@ -22,3 +22,4 @@ Route::middleware(['auth:sanctum'])->post(
     '/accessories-balance/generate-missing',
     [AccessoriesBalanceController::class, 'calculateAndSaveBalance']
 );
+\n\nRoute::prefix('integration/v1')->middleware(['rental.integration', 'throttle:60,1'])->group(function () {\n    Route::get('/catalog', [RentalIntegrationApiController::class, 'catalog']);\n    Route::post('/transfers', [RentalIntegrationApiController::class, 'storeTransfer']);\n    Route::patch('/transfers/{uuid}/status', [RentalIntegrationApiController::class, 'updateStatus']);\n});\n
