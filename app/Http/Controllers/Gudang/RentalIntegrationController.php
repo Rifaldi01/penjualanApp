@@ -151,7 +151,7 @@ class RentalIntegrationController extends Controller
             }
 
             return null;
-        } catch (\\Throwable $exception) {
+        } catch (\Throwable $exception) {
             report($exception);
             return 'RentalAdhijasa tidak dapat dihubungi. Mapping tidak disimpan di PenjualanApp.';
         }
