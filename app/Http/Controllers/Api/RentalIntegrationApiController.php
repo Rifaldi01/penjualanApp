@@ -43,7 +43,7 @@ class RentalIntegrationApiController extends Controller
                 return response()->json(['message' => 'ID Accessories PenjualanApp atau Rental sudah terhubung ke barang lain.'], 409);
             }
 
-            if ($mapping && RentalAccessoryMapping::where('integration_uuid', $data['integration_uuid'])->whereKeyNot($mapping->id)->exists()) {
+            if ($mapping && RentalAccessoryMapping::where('integration_uuid', $data['integration_uuid'])->where('id', '!=', $mapping->id)->exists()) {
                 return response()->json(['message' => 'UUID sudah dipakai mapping Accessories lain.'], 409);
             }
 
