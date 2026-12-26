@@ -195,6 +195,17 @@ class RentalIntegrationApiController extends Controller
                     ->first();
                 $itemIn = ItemIn::where('no_seri', $line['serial_number'])
                     ->where('divisi_id', $item?->divisi_id)->lockForUpdate()->first();
+                $reserved = RentalIntegrationTransfer::whereIn('status', ['pending', 'approved', 'preparing', 'shipped'])
+                    ->whereHas('lines', fn ($query) => $query->where('item_type', 'item')
+                        ->where('serial_number', $line['serial_number']))
+                    ->exists();
+                if ($reserved) {
+                    return response()->json([
+                        'message' => 'Item nomor seri '.$line['serial_number'].' sudah berada dalam permintaan transfer aktif.',
+                        'line' => $index,
+                    ], 409);
+                }
+
                 if (!$item || $item->is_external || (int) $item->status !== 0 || !$itemIn || $itemIn->is_external) {
                     return response()->json(['message' => 'Mapping Item tidak ditemukan, nomor seri tidak cocok, atau Item sedang tidak tersedia.', 'line' => $index], 422);
                 }
