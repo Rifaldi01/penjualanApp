@@ -1,3 +1,15 @@
+@php
+    $rentalIntegrationNotifications = collect();
+    if (Auth::check() && Auth::user()->hasRole('gudang') && Auth::user()->divisi_id) {
+        $rentalIntegrationNotifications = \\App\\Models\\RentalIntegrationTransfer::with('lines')
+            ->where('direction', 'incoming')
+            ->where('source_division_id', Auth::user()->divisi_id)
+            ->whereIn('status', ['pending', 'approved', 'preparing', 'shipped'])
+            ->latest()
+            ->take(6)
+            ->get();
+    }
+@endphp
 <header>
     <div class="topbar d-flex align-items-center">
         <nav class="navbar navbar-expand gap-3 bg-gradient-orange">
@@ -19,17 +31,25 @@
                     </li>
 
                     <li class="nav-item dropdown dropdown-large">
-
-                        <div class="dropdown-menu dropdown-menu-end">
-                            <a href="javascript:;">
-
-                            </a>
+                        <a class="nav-link position-relative" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false" title="Notifikasi permintaan Rental">
+                            <i class="bx bx-bell fs-4 text-white"></i>
+                            @if($rentalIntegrationNotifications->count())
+                                <span class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">{{ $rentalIntegrationNotifications->count() }}</span>
+                            @endif
+                        </a>
+                        <div class="dropdown-menu dropdown-menu-end p-2" style="min-width: 320px; max-width: 380px;">
+                            <h6 class="px-2 py-1 mb-1">Permintaan Rental</h6>
                             <div class="header-notifications-list">
-                                <a class="dropdown-item" href="javascript:;">
-                                </a>
+                                @forelse($rentalIntegrationNotifications as $notification)
+                                    <a class="dropdown-item text-wrap border-bottom py-2" href="{{ route('gudang.rental-integration.index') }}">
+                                        <div class="fw-semibold">{{ $notification->reference ?: 'Permintaan Rental #'.$notification->id }}</div>
+                                        <small class="text-muted">{{ $notification->lines->count() }} jenis barang · Status: {{ ucfirst($notification->status) }}</small>
+                                    </a>
+                                @empty
+                                    <div class="dropdown-item text-muted small">Tidak ada permintaan Rental yang perlu diproses.</div>
+                                @endforelse
                             </div>
-                            <a href="javascript:;">
-                            </a>
+                            <a class="dropdown-item text-center small fw-semibold mt-1" href="{{ route('gudang.rental-integration.index') }}">Lihat semua permintaan</a>
                         </div>
                     </li>
                     <li>
@@ -70,3 +90,20 @@
         </nav>
     </div>
 </header>
+
+@auth
+@if(auth()->user()->hasRole('gudang') && auth()->user()->divisi_id)
+@push('js')
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    if (window.Echo) {
+        window.Echo.private('integration.division.{{ (int) auth()->user()->divisi_id }}')
+            .listen('.integration.transfer.updated', function () {
+                window.location.reload();
+            });
+    }
+});
+</script>
+@endpush
+@endif
+@endauth
