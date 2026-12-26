@@ -1,4 +1,4 @@
-@extends('layouts.app')
+@extends('layouts.master')
 @section('title', 'Permintaan ke RentalAdhijasa')
 @section('content')
 <div class="container-fluid">
