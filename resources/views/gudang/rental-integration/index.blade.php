@@ -18,7 +18,7 @@
                 <td>{{ $transfer->direction === 'incoming' ? 'Dari Rental' : 'Ke Rental' }}</td>
                 <td><ul class="mb-0 ps-3">@foreach($transfer->lines as $line)<li>{{ $line->name }} — {{ $line->item_type === 'item' ? $line->serial_number : 'Qty '.$line->quantity }}</li>@endforeach</ul></td>
                 <td><span class="badge bg-secondary">{{ ucfirst(str_replace('_',' ',$transfer->status)) }}</span>
-                    @if(data_get($transfer->metadata,'sync_error'))<div class="text-danger small">{{ data_get($transfer->metadata,'sync_error') }}</div>@endif
+                    @if((data_get($transfer->metadata,'sync_error') || data_get($transfer->metadata,'status_sync_error')))<div class="text-danger small">{{ data_get($transfer->metadata,'sync_error') }}</div>@endif
                     @if(data_get($transfer->metadata,'status_sync_error'))<div class="text-danger small">{{ data_get($transfer->metadata,'status_sync_error') }}</div>@endif
                 </td>
                 <td>{{ $transfer->created_at?->format('d/m/Y H:i') }}</td>
