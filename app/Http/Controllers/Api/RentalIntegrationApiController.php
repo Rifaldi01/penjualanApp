@@ -103,7 +103,7 @@ class RentalIntegrationApiController extends Controller
 
                 $item = $mapping ? Item::whereKey($mapping->item_id)->where('no_seri', $line['serial_number'])->first() : null;
                 $itemIn = ItemIn::where('no_seri', $line['serial_number'])->where('divisi_id', $item?->divisi_id)->first();
-                if (!$mapping || !$item || !$itemIn || $itemIn->is_external) {
+                if (!$mapping || !$item || $item->is_external || !$itemIn || $itemIn->is_external) {
                     return response()->json(['message' => 'Mapping Item tidak ditemukan, nomor seri tidak cocok, atau Item sedang tidak tersedia.', 'line' => $index], 422);
                 }
 
@@ -227,6 +227,7 @@ class RentalIntegrationApiController extends Controller
                     } else {
                         $itemIn = ItemIn::where('no_seri', $line->serial_number)->lockForUpdate()->firstOrFail();
                         $itemIn->update(['divisi_id' => $transfer->source_division_id, 'is_external' => false]);
+                        Item::whereKey($line->item_id)->lockForUpdate()->firstOrFail()->update(['is_external' => false]);
                     }
                 }
                 $transfer->stock_returned_at = now();
