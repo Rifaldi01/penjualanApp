@@ -17,6 +17,81 @@ use Illuminate\Validation\Rule;
 
 class RentalIntegrationApiController extends Controller
 {
+    public function storeMapping(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'item_type' => ['required', Rule::in(['accessory', 'item'])],
+            'integration_uuid' => ['required', 'uuid'],
+            'local_item_id' => ['required', 'integer', 'min:1'],
+            'remote_item_id' => ['required', 'integer', 'min:1'],
+            'serial_number' => ['nullable', 'string', 'max:120'],
+        ]);
+
+        if ($data['item_type'] === 'accessory') {
+            abort_unless(Accessories::whereKey($data['local_item_id'])->exists(), 422, 'Accessories PenjualanApp tidak ditemukan.');
+            abort_if(RentalItemMapping::where('integration_uuid', $data['integration_uuid'])->exists(), 409, 'UUID sudah dipakai oleh mapping Item.');
+
+            $mapping = RentalAccessoryMapping::where('remote_system', 'rental')
+                ->where(function ($query) use ($data) {
+                    $query->where('accessories_id', $data['local_item_id'])
+                        ->orWhere('remote_accessories_id', $data['remote_item_id'])
+                        ->orWhere('integration_uuid', $data['integration_uuid']);
+                })->first();
+
+            if ($mapping && ((int) $mapping->accessories_id !== (int) $data['local_item_id']
+                || (int) $mapping->remote_accessories_id !== (int) $data['remote_item_id']
+                || $mapping->integration_uuid !== $data['integration_uuid'])) {
+                return response()->json(['message' => 'Mapping Accessories bertabrakan dengan mapping yang sudah ada.'], 409);
+            }
+
+            if (!$mapping) {
+                $mapping = RentalAccessoryMapping::create([
+                    'accessories_id' => $data['local_item_id'],
+                    'remote_accessories_id' => $data['remote_item_id'],
+                    'integration_uuid' => $data['integration_uuid'],
+                    'remote_system' => 'rental',
+                ]);
+            }
+        } else {
+            if (empty($data['serial_number'])) {
+                return response()->json(['message' => 'Nomor seri wajib untuk mapping Item.'], 422);
+            }
+
+            abort_unless(Item::whereKey($data['local_item_id'])->where('no_seri', $data['serial_number'])->exists(), 422, 'Item atau nomor seri PenjualanApp tidak cocok.');
+            abort_if(RentalAccessoryMapping::where('integration_uuid', $data['integration_uuid'])->exists(), 409, 'UUID sudah dipakai oleh mapping Accessories.');
+
+            $mapping = RentalItemMapping::where('remote_system', 'rental')
+                ->where(function ($query) use ($data) {
+                    $query->where('item_id', $data['local_item_id'])
+                        ->orWhere('remote_item_id', $data['remote_item_id'])
+                        ->orWhere('integration_uuid', $data['integration_uuid']);
+                })->first();
+
+            if ($mapping && ((int) $mapping->item_id !== (int) $data['local_item_id']
+                || (int) $mapping->remote_item_id !== (int) $data['remote_item_id']
+                || $mapping->integration_uuid !== $data['integration_uuid']
+                || $mapping->serial_number !== $data['serial_number'])) {
+                return response()->json(['message' => 'Mapping Item bertabrakan atau nomor seri tidak cocok.'], 409);
+            }
+
+            if (!$mapping) {
+                $mapping = RentalItemMapping::create([
+                    'item_id' => $data['local_item_id'],
+                    'remote_item_id' => $data['remote_item_id'],
+                    'serial_number' => $data['serial_number'],
+                    'integration_uuid' => $data['integration_uuid'],
+                    'remote_system' => 'rental',
+                ]);
+            }
+        }
+
+        return response()->json([
+            'message' => 'Mapping berhasil disinkronkan.',
+            'item_type' => $data['item_type'],
+            'integration_uuid' => $mapping->integration_uuid,
+        ], 200);
+    }
+
     public function catalog(): JsonResponse
     {
         $accessories = RentalAccessoryMapping::with('accessory')
@@ -75,7 +150,7 @@ class RentalIntegrationApiController extends Controller
             if ($line['item_type'] === 'accessory') {
                 $mapping = RentalAccessoryMapping::where('integration_uuid', $line['integration_uuid'])
                     ->where('remote_system', 'rental')
-                    ->where('accessories_id', $line['remote_item_id'])
+                    ->where('remote_accessories_id', $line['remote_item_id'])
                     ->first();
 
                 if (!$mapping) {
@@ -97,7 +172,7 @@ class RentalIntegrationApiController extends Controller
 
                 $mapping = RentalItemMapping::where('integration_uuid', $line['integration_uuid'])
                     ->where('remote_system', 'rental')
-                    ->where('item_id', $line['remote_item_id'])
+                    ->where('remote_item_id', $line['remote_item_id'])
                     ->where('serial_number', $line['serial_number'])
                     ->first();
 
