@@ -245,6 +245,7 @@ class RentalIntegrationController extends Controller
                     $item = Item::whereKey($line->item_id)->lockForUpdate()->firstOrFail();
                     $itemIn = ItemIn::where('no_seri', $line->serial_number)->lockForUpdate()->firstOrFail();
                     abort_unless((int) $item->divisi_id === (int) $locked->source_division_id, 403);
+                    abort_unless((int) $item->status === 0 && !$item->is_external, 422, 'Item '.$line->serial_number.' tidak tersedia.');
                     abort_unless((int) $itemIn->divisi_id === (int) $locked->source_division_id && !$itemIn->is_external && !$item->is_external, 422, 'Item '.$line->serial_number.' tidak tersedia di divisi ini.');
                     $itemIn->update(['is_external' => true]);
                     $item->update(['is_external' => true]);
@@ -317,7 +318,7 @@ class RentalIntegrationController extends Controller
                     $accessory->decrement('stok', (int) $line->quantity);
                 } else {
                     $itemIn = ItemIn::where('no_seri', $line->serial_number)->lockForUpdate()->firstOrFail();
-                    abort_unless((int) $itemIn->divisi_id === (int) $locked->destination_division_id, 422, 'Item tidak berada di divisi penerima.');
+                    abort_unless((int) $itemIn->divisi_id === (int) $locked->destination_division_id && !$itemIn->is_external, 422, 'Item tidak berada di divisi penerima atau sudah berada di luar sistem.');
                     $itemIn->update(['is_external' => true]);
                     Item::whereKey($line->item_id)->lockForUpdate()->firstOrFail()->update(['is_external' => true]);
                 }
