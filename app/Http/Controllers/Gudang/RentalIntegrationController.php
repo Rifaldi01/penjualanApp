@@ -545,7 +545,7 @@ class RentalIntegrationController extends Controller
                 ->post($connection['base_url'].'/api/integration/v1/transfers', [
                     'transfer_uuid' => $transfer->transfer_uuid,
                     'requester_system' => 'penjualan',
-                    'provider_system' => $transfer->provider_system,
+                    'provider_system' => 'rental',
                     'reference' => $transfer->reference,
                     'notes' => $transfer->notes,
                     'lines' => $transfer->lines->map(fn ($line) => [
