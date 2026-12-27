@@ -12,7 +12,7 @@
     <div class="card"><div class="table-responsive"><table id="rentalIntegrationTable" class="table table-hover table-striped align-middle w-100 mb-0">
         <thead><tr><th>UUID Transfer</th><th>Arah</th><th>Barang</th><th>Status</th><th>Tanggal</th><th>Aksi</th></tr></thead>
         <tbody>
-        @forelse($transfers as $transfer)
+        @foreach($transfers as $transfer)
             <tr>
                 <td><code>{{ $transfer->transfer_uuid }}</code><br><small>{{ $transfer->reference ?: 'Tanpa referensi' }}</small></td>
                 <td>{{ $transfer->direction === 'incoming' ? 'Dari Rental' : 'Ke Rental' }}</td>
@@ -45,9 +45,7 @@
                     @endif
                 </div></td>
             </tr>
-        @empty
-            <tr><td colspan="6" class="text-center py-4">Belum ada transfer integrasi.</td></tr>
-        @endforelse
+        @endforeach
         </tbody>
     </table></div><div class="card-body"></div></div>
 </div>
