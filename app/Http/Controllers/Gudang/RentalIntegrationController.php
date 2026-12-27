@@ -193,6 +193,9 @@ class RentalIntegrationController extends Controller
                 if ($response->successful() && $response->json('system') === 'rental') {
                     $catalog['accessories'] = $response->json('accessories', []);
                     $catalog['items'] = $response->json('items', []);
+                    $partner = IntegrationPartner::where('system_code', 'rentaladhijasa')->where('is_active', true)->first();
+                    if ($partner && !$partner->allows('provide_accessories')) $catalog['accessories'] = [];
+                    if ($partner && !$partner->allows('provide_items')) $catalog['items'] = [];
                 } else {
                     $catalogError = 'Katalog RentalAdhijasa tidak dapat dimuat (HTTP '.$response->status().').';
                 }
@@ -223,7 +226,12 @@ class RentalIntegrationController extends Controller
         $divisionId = (int) auth()->user()->divisi_id;
         $prepared = [];
         $serials = [];
+        $configuredPartner = IntegrationPartner::where('system_code', 'rentaladhijasa')->where('is_active', true)->first();
         foreach ($data['lines'] as $index => $line) {
+            if ($configuredPartner) {
+                $permission = $line['item_type'] === 'accessory' ? 'provide_accessories' : 'provide_items';
+                abort_unless($configuredPartner->allows($permission), 403, 'RentalAdhijasa belum diberi izin menyediakan jenis barang ini.');
+            }
             if ($line['item_type'] === 'accessory') {
                 $mapping = RentalAccessoryMapping::where('remote_system', 'rental')
                     ->where('integration_uuid', $line['integration_uuid'])
