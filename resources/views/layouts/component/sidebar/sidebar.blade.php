@@ -25,9 +25,30 @@
                     <div class="menu-title">Integrasi Rental</div>
                 </a>
                 <ul>
-                    <li><a href="{{ route('gudang.rental-integration.index') }}"><i class='bx bx-list-ul'></i>Transfer Rental</a></li>
-                    <li><a href="{{ route('gudang.rental-integration.create') }}"><i class='bx bx-plus'></i>Permintaan ke Rental</a></li>
-                    <li><a href="{{ route('gudang.rental-integration.mappings') }}"><i class='bx bx-link'></i>Mapping Barang</a></li>
+                    <li>
+                        <a href="{{ route('gudang.rental-integration.incoming') }}">
+                            <i class='bx bx-download'></i>
+                            Permintaan dari Aplikasi Lain
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ route('gudang.rental-integration.outgoing') }}">
+                            <i class='bx bx-upload'></i>
+                            Permintaan ke Aplikasi Lain
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ route('gudang.rental-integration.create') }}">
+                            <i class='bx bx-plus-circle'></i>
+                            Buat Permintaan
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ route('gudang.rental-integration.mappings') }}">
+                            <i class='bx bx-link'></i>
+                            Mapping Barang
+                        </a>
+                    </li>
                 </ul>
             </li>
             <li class="menu-label">Permintaan Barang</li>
@@ -117,9 +138,30 @@
                     <div class="menu-title">Integrasi Rental</div>
                 </a>
                 <ul>
-                    <li><a href="{{ route('gudang.rental-integration.index') }}"><i class='bx bx-list-ul'></i>Transfer Rental</a></li>
-                    <li><a href="{{ route('gudang.rental-integration.create') }}"><i class='bx bx-plus'></i>Permintaan ke Rental</a></li>
-                    <li><a href="{{ route('gudang.rental-integration.mappings') }}"><i class='bx bx-link'></i>Mapping Barang</a></li>
+                    <li>
+                        <a href="{{ route('gudang.rental-integration.incoming') }}">
+                            <i class='bx bx-download'></i>
+                            Permintaan dari Aplikasi Lain
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ route('gudang.rental-integration.outgoing') }}">
+                            <i class='bx bx-upload'></i>
+                            Permintaan ke Aplikasi Lain
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ route('gudang.rental-integration.create') }}">
+                            <i class='bx bx-plus-circle'></i>
+                            Buat Permintaan
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ route('gudang.rental-integration.mappings') }}">
+                            <i class='bx bx-link'></i>
+                            Mapping Barang
+                        </a>
+                    </li>
                 </ul>
             </li>
             <li>
