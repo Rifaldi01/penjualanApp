@@ -33,12 +33,6 @@
                         <form method="POST" action="{{ route('gudang.rental-integration.approve',$transfer) }}">@csrf @method('PATCH')<button class="btn btn-sm btn-success">Setujui</button></form>
                         <form method="POST" action="{{ route('gudang.rental-integration.reject',$transfer) }}">@csrf @method('PATCH')<input type="hidden" name="reason" value="Ditolak oleh Gudang"><button class="btn btn-sm btn-outline-danger">Tolak</button></form>
                     @endif
-                    @if($transfer->direction === 'incoming' && $transfer->status === 'approved')
-                        <form method="POST" action="{{ route('gudang.rental-integration.prepare',$transfer) }}">@csrf @method('PATCH')<button class="btn btn-sm btn-primary">Siapkan</button></form>
-                    @endif
-                    @if($transfer->direction === 'incoming' && $transfer->status === 'preparing')
-                        <form method="POST" action="{{ route('gudang.rental-integration.ship',$transfer) }}">@csrf @method('PATCH')<button class="btn btn-sm btn-primary">Kirim & Kurangi Stok</button></form>
-                    @endif
                     @if($transfer->direction === 'outgoing' && $transfer->status === 'shipped')
                         <form method="POST" action="{{ route('gudang.rental-integration.receive',$transfer) }}">@csrf @method('PATCH')<button class="btn btn-sm btn-success">Konfirmasi Terima</button></form>
                     @endif
