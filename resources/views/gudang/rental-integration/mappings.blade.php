@@ -1,5 +1,5 @@
 @extends('layouts.master')
-@section('title', 'Mapping RentalAdhijasa')
+@section('title', 'Mapping Integrasi Stok')
 @section('content')
 <style>
 .mapping-page .mapping-hero{background:linear-gradient(120deg,#fff 0%,#f4f7ff 100%);border:1px solid #e8edf5;border-radius:16px;padding:24px}
@@ -18,7 +18,7 @@
         <div>
             <div class="small text-uppercase fw-bold text-warning mb-2">Integrasi antar aplikasi</div>
             <h3 class="fw-bold mb-1">Mapping Accessories</h3>
-            <p class="text-muted mb-0">Hubungkan barang PenjualanApp dengan barang pasangannya di RentalAdhijasa.</p>
+            <p class="text-muted mb-0">Hubungkan barang PenjualanApp dengan barang pasangannya pada aplikasi tujuan.</p>
         </div>
         <a href="{{ route('gudang.rental-integration.index') }}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-1"></i> Kembali</a>
     </div>
@@ -38,7 +38,7 @@
                             <span class="mapping-step-number">1</span>
                             <div class="flex-grow-1">
                                 <label class="form-label" for="mapping-target-app">Aplikasi tujuan</label>
-                                <select id="mapping-target-app" class="form-select" required><option value="">Pilih aplikasi tujuan</option><option value="rentaladhijasa">RentalAdhijasa</option></select>
+                                <select id="mapping-target-app" name="target_system" class="form-select" required><option value="">Pilih aplikasi tujuan</option>@foreach($partners as $partner)<option value="{{ $partner->system_code }}" @selected($selectedTarget === $partner->system_code)>{{ $partner->name }}</option>@endforeach</select>
                                 <small class="text-muted">Pilih sistem yang memiliki barang pasangan.</small>
                             </div>
                         </div>
@@ -53,9 +53,9 @@
                         <div class="mapping-step mb-4" id="mapping-remote-wrap" style="display:none">
                             <span class="mapping-step-number">3</span>
                             <div class="flex-grow-1">
-                                <label class="form-label" for="mapping-remote-accessory">Barang pasangan di RentalAdhijasa</label>
-                                <select name="remote_accessories_id" id="mapping-remote-accessory" class="form-select select2" data-placeholder="Cari nama Accessories RentalAdhijasa"><option value="">Cari Accessories RentalAdhijasa</option>@foreach($remoteAccessories as $item)<option value="{{ $item['remote_item_id'] }}" @selected(old('remote_accessories_id') == $item['remote_item_id'])>{{ $item['name'] }}@if(!empty($item['code'])) — {{ $item['code'] }}@endif</option>@endforeach</select>
-                                <small class="text-muted">Katalog RentalAdhijasa tidak menggunakan pembagian divisi.</small>
+                                <label class="form-label" for="mapping-remote-accessory">Barang pasangan di aplikasi tujuan</label>
+                                <select name="remote_accessories_id" id="mapping-remote-accessory" class="form-select select2" data-placeholder="Cari nama Accessories aplikasi tujuan"><option value="">Cari Accessories aplikasi tujuan</option>@foreach($remoteAccessories as $item)<option value="{{ $item['remote_item_id'] }}" @selected(old('remote_accessories_id') == $item['remote_item_id'])>{{ $item['name'] }}@if(!empty($item['code'])) — {{ $item['code'] }}@endif</option>@endforeach</select>
+                                <small class="text-muted">Katalog aplikasi rental tidak menggunakan pembagian divisi.</small>
                             </div>
                         </div>
                         <div class="mapping-help small mb-3"><i class="fas fa-info-circle text-primary me-1"></i> Mapping hanya menghubungkan identitas barang antar-aplikasi. Proses ini <strong>tidak mengubah stok</strong>.</div>
@@ -87,7 +87,7 @@
                 <div class="card-body p-0">
                     <div class="table-responsive">
                         <table id="savedAccessoryMappings" class="table table-hover align-middle mb-0">
-                            <thead><tr><th class="ps-3">Accessories PenjualanApp</th><th>Accessories RentalAdhijasa</th><th>UUID Integrasi</th><th class="text-end pe-3">Aksi</th></tr></thead>
+                            <thead><tr><th class="ps-3">Accessories PenjualanApp</th><th>Accessories Aplikasi Tujuan</th><th>UUID Integrasi</th><th class="text-end pe-3">Aksi</th></tr></thead>
                             <tbody>
                             @forelse($accessoryMappings as $mapping)
                                 @php($remoteMatch = collect($remoteAccessories)->firstWhere('remote_item_id', $mapping->remote_accessories_id))
@@ -118,7 +118,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const localWrap = document.getElementById('mapping-local-wrap');
     if (!local || !remote || !output || !target || !localWrap || !remoteWrap) return;
     const refreshTarget = function () {
-        const enabled = target.value === 'rentaladhijasa';
+        const enabled = target.value !== '';
         localWrap.style.display = enabled ? '' : 'none';
         remoteWrap.style.display = enabled ? '' : 'none';
         local.required = enabled;
@@ -131,11 +131,14 @@ document.addEventListener('DOMContentLoaded', function () {
             window.jQuery(remote).trigger('change.select2');
         }
     };
-    if (window.jQuery) {
-        window.jQuery(target).off('change.rentalMapping').on('change.rentalMapping', refreshTarget);
-    } else {
-        target.addEventListener('change', refreshTarget);
-    }
+    const reloadTarget = function () {
+        const url = new URL(window.location.href);
+        if (target.value) url.searchParams.set('target_system', target.value);
+        else url.searchParams.delete('target_system');
+        window.location.href = url.toString();
+    };
+    if (window.jQuery) window.jQuery(target).off('change.rentalMapping').on('change.rentalMapping', reloadTarget);
+    else target.addEventListener('change', reloadTarget);
     refreshTarget();
     const normalize = value => (value || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
     const score = (left, right) => {
