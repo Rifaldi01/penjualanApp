@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 use RealRashid\SweetAlert\Facades\Alert;
 use App\Http\Controllers\SuperAdmin\DashboardController;
 use App\Http\Controllers\SuperAdmin\DivisiController;
+use App\Http\Controllers\SuperAdmin\IntegrationPartnerController;
 
 
 /*
@@ -21,6 +22,13 @@ use App\Http\Controllers\SuperAdmin\DivisiController;
 Route::group(['middleware' => ['auth:web', 'role:superAdmin'], 'prefix' => 'superadmin'], function () {
     Route::get('/', [DashboardController::class, 'index']);
     Route::get('/dashboard', [DashboardController::class, 'index']);
+
+    // Integrasi antar aplikasi
+    Route::get('/integrations', [IntegrationPartnerController::class, 'index'])->name('superadmin.integrations.index');
+    Route::post('/integrations', [IntegrationPartnerController::class, 'store'])->name('superadmin.integrations.store');
+    Route::put('/integrations/{integration}', [IntegrationPartnerController::class, 'update'])->name('superadmin.integrations.update');
+    Route::post('/integrations/{integration}/regenerate-key', [IntegrationPartnerController::class, 'regenerateKey'])->name('superadmin.integrations.key');
+    Route::post('/integrations/{integration}/test', [IntegrationPartnerController::class, 'testConnection'])->name('superadmin.integrations.test');
     Route::resource('/account', AccountController::class)->names('superadmin.account');
 
     //account
