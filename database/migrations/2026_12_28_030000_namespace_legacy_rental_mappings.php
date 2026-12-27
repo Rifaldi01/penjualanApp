@@ -12,8 +12,8 @@ return new class extends Migration
                 $join->where('current.remote_system', '=', 'rentaladhijasa')
                     ->where(function ($keys) {
                         $keys->whereColumn('current.integration_uuid', 'legacy.integration_uuid')
-                            ->orOn('current.accessories_id', '=', 'legacy.accessories_id')
-                            ->orOn('current.remote_accessories_id', '=', 'legacy.remote_accessories_id');
+                            ->orWhereColumn('current.accessories_id', '=', 'legacy.accessories_id')
+                            ->orWhereColumn('current.remote_accessories_id', '=', 'legacy.remote_accessories_id');
                     });
             })
             ->where('legacy.remote_system', 'rental')
@@ -24,9 +24,9 @@ return new class extends Migration
                 $join->where('current.remote_system', '=', 'rentaladhijasa')
                     ->where(function ($keys) {
                         $keys->whereColumn('current.integration_uuid', 'legacy.integration_uuid')
-                            ->orOn('current.item_id', '=', 'legacy.item_id')
-                            ->orOn('current.remote_item_id', '=', 'legacy.remote_item_id')
-                            ->orOn('current.serial_number', '=', 'legacy.serial_number');
+                            ->orWhereColumn('current.item_id', '=', 'legacy.item_id')
+                            ->orWhereColumn('current.remote_item_id', '=', 'legacy.remote_item_id')
+                            ->orWhereColumn('current.serial_number', '=', 'legacy.serial_number');
                     });
             })
             ->where('legacy.remote_system', 'rental')
