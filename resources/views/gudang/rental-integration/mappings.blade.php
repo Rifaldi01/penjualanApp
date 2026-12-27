@@ -25,7 +25,7 @@ document.addEventListener('DOMContentLoaded', function () {
     const remote = document.getElementById('mapping-remote-accessory');
     const output = document.getElementById('mapping-suggestion');
     if (!local || !remote || !output) return;
-    const normalize = value => (value || '').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
+    const normalize = value => (value || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
     const score = (left, right) => {
         const a = normalize(left).split(' ').filter(Boolean);
         const b = new Set(normalize(right).split(' ').filter(Boolean));
