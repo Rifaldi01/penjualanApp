@@ -8,6 +8,7 @@ use App\Models\Item;
 use App\Models\ItemCategory;
 use App\Models\ItemIn;
 use App\Models\ItemSale;
+use App\Models\RentalIntegrationTransferLine;
 use App\Models\Pembelian;
 use App\Models\Setting;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -396,7 +397,21 @@ class ItemController extends Controller
             $query->where('divisi_id', Auth::user()->divisi_id);
         })
             ->with('itemCategory')->get();
-        return view('gudang.item.itemin', compact('itemout'));
+
+        // Alat dari Rental dicatat pada daftar Barang Keluar setelah dikirim.
+        $rentalOutgoingLines = RentalIntegrationTransferLine::query()
+            ->where('item_type', 'item')
+            ->whereHas('transfer', function ($query) {
+                $query->where('direction', 'incoming')
+                    ->where('source_division_id', Auth::user()->divisi_id)
+                    ->whereNotNull('stock_moved_at');
+            })
+            ->with(['item.cat', 'transfer'])
+            ->get()
+            ->sortByDesc(fn ($line) => $line->transfer?->shipped_at ?? $line->created_at)
+            ->values();
+
+        return view('gudang.item.itemin', compact('itemout', 'rentalOutgoingLines'));
     }
     public function print(Request $request)
     {
