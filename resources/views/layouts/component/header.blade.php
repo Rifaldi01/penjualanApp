@@ -49,7 +49,7 @@
                         </a>
                         <div class="integration-notification-panel position-absolute end-0 mt-2 bg-white border rounded shadow-lg p-2 d-none" data-rental-integration-notification-panel role="region" aria-label="Permintaan Rental">
                             <h6 class="px-2 py-1 mb-1">Permintaan Rental</h6>
-                            <div class="header-notifications-list">
+                            <div class="integration-notification-items">
                                 @forelse($rentalIntegrationNotifications as $notification)
                                     <a class="dropdown-item text-wrap border-bottom py-2" href="{{ route('gudang.rental-integration.index') }}">
                                         <div class="fw-semibold">{{ $notification->status === 'return_requested' ? 'Retur dari Rental #'.$notification->id : ($notification->reference ?: 'Permintaan Rental #'.$notification->id) }}</div>
@@ -103,15 +103,23 @@
 
 <style>
 .integration-notification-panel {
+    position: fixed !important;
     z-index: 1080;
+    top: 4.25rem;
+    right: 1rem;
+    left: auto;
     width: min(380px, calc(100vw - 2rem));
     max-height: min(70vh, 620px);
     overflow-y: auto;
     overflow-x: hidden;
     overscroll-behavior: contain;
 }
-.integration-notification-panel .header-notifications-list {
+.integration-notification-panel .integration-notification-items {
+    position: relative;
     min-width: 0;
+    height: auto !important;
+    max-height: min(52vh, 420px);
+    overflow-y: auto;
 }
 .integration-notification-panel .dropdown-item {
     white-space: normal;
