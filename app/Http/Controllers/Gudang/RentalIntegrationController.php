@@ -253,7 +253,7 @@ class RentalIntegrationController extends Controller
 
         $transfer = DB::transaction(function () use ($data, $prepared, $divisionId) {
             $transfer = RentalIntegrationTransfer::create([
-                'transfer_uuid' => (string) Str::uuid(),
+                // transfer_uuid dibuat otomatis oleh model dengan format REQ- + 16 karakter hex.
                 'direction' => 'outgoing',
                 'requester_system' => 'penjualan',
                 'provider_system' => 'rental',
