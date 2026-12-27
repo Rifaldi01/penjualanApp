@@ -74,7 +74,7 @@
                                 <td>{{ $line->serial_number }}</td>
                                 <td><a class="text-dark">{{ $line->name }}</a></td>
                                 <td>{{ $line->item?->cat?->name ?? data_get($line->metadata, 'category_name', '-') }}</td>
-                                <td>{{ formatRupiah(0) }}</td>
+                                <td>-</td>
                             </tr>
                         @endforeach
                     @endif
