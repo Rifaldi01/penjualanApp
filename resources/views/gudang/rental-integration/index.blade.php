@@ -1,8 +1,13 @@
 @extends('layouts.master')
-@section('title', 'Integrasi RentalAdhijasa')
+@section('title', $direction === 'incoming' ? 'Permintaan dari Aplikasi Lain' : 'Permintaan ke Aplikasi Lain')
 @section('content')
 @php
-    $pendingCount = $transfers->where('direction', 'incoming')->where('status', 'pending')->count();
+    $isIncoming = $direction === 'incoming';
+    $pageTitle = $isIncoming ? 'Permintaan Barang dari Aplikasi Lain' : 'Permintaan Barang ke Aplikasi Lain';
+    $pageDescription = $isIncoming
+        ? 'Kelola permintaan barang yang dikirim oleh RentalAdhijasa ke divisi PenjualanApp.'
+        : 'Pantau permintaan barang yang diajukan PenjualanApp kepada RentalAdhijasa.';
+    $pendingCount = $transfers->where('status', 'pending')->count();
     $shippedCount = $transfers->where('status', 'shipped')->count();
     $returnCount = $transfers->whereIn('status', ['return_requested', 'return_accepted'])->count();
     $statusLabels = [
@@ -88,25 +93,30 @@
         <div class="ri-hero-content d-flex flex-wrap justify-content-between align-items-center gap-3">
             <div>
                 <div class="ri-eyebrow">Manajemen Persediaan · Integrasi Antar Aplikasi</div>
-                <h3>Integrasi RentalAdhijasa</h3>
-                <p>Kelola permintaan barang, pengiriman, penerimaan, dan proses retur antara PenjualanApp dan RentalAdhijasa dalam satu tempat.</p>
+                <h3>{{ $pageTitle }}</h3>
+                <p>{{ $pageDescription }}</p>
             </div>
             <div class="ri-hero-actions d-flex flex-wrap gap-2">
                 <a href="{{ route('gudang.rental-integration.mappings') }}" class="btn ri-btn-outline">Mapping Barang</a>
-                <a href="{{ route('gudang.rental-integration.create') }}" class="btn ri-btn-light">+ Buat Permintaan</a>
+                @if(!$isIncoming)<a href="{{ route('gudang.rental-integration.create') }}" class="btn ri-btn-light">+ Buat Permintaan</a>@endif
             </div>
         </div>
     </section>
 
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        <a href="{{ route('gudang.rental-integration.incoming') }}" class="btn {{ $isIncoming ? 'btn-primary' : 'btn-outline-primary' }}">Permintaan dari Aplikasi Lain</a>
+        <a href="{{ route('gudang.rental-integration.outgoing') }}" class="btn {{ !$isIncoming ? 'btn-primary' : 'btn-outline-primary' }}">Permintaan ke Aplikasi Lain</a>
+    </div>
+
     <div class="row g-3 mb-4">
-        <div class="col-12 col-md-4"><div class="ri-stat"><div class="d-flex justify-content-between align-items-start"><div><div class="ri-stat-label">Menunggu Persetujuan</div><div class="ri-stat-value">{{ number_format($pendingCount) }}</div><div class="ri-stat-note">Permintaan masuk dari Rental</div></div><div class="ri-stat-mark ri-mark-warning">!</div></div></div></div>
-        <div class="col-12 col-md-4"><div class="ri-stat"><div class="d-flex justify-content-between align-items-start"><div><div class="ri-stat-label">Menunggu Diterima</div><div class="ri-stat-value">{{ number_format($shippedCount) }}</div><div class="ri-stat-note">Barang yang sudah dikirim</div></div><div class="ri-stat-mark ri-mark-info">↗</div></div></div></div>
+        <div class="col-12 col-md-4"><div class="ri-stat"><div class="d-flex justify-content-between align-items-start"><div><div class="ri-stat-label">Menunggu Persetujuan</div><div class="ri-stat-value">{{ number_format($pendingCount) }}</div><div class="ri-stat-note">{{ $isIncoming ? 'Permintaan masuk dari RentalAdhijasa' : 'Permintaan yang dibuat PenjualanApp' }}</div></div><div class="ri-stat-mark ri-mark-warning">!</div></div></div></div>
+        <div class="col-12 col-md-4"><div class="ri-stat"><div class="d-flex justify-content-between align-items-start"><div><div class="ri-stat-label">Menunggu Diterima</div><div class="ri-stat-value">{{ number_format($shippedCount) }}</div><div class="ri-stat-note">{{ $isIncoming ? 'Barang yang sudah dikirim dari Rental' : 'Barang yang sudah dikirim Rental' }}</div></div><div class="ri-stat-mark ri-mark-info">↗</div></div></div></div>
         <div class="col-12 col-md-4"><div class="ri-stat"><div class="d-flex justify-content-between align-items-start"><div><div class="ri-stat-label">Proses Retur</div><div class="ri-stat-value">{{ number_format($returnCount) }}</div><div class="ri-stat-note">Menunggu konfirmasi kedua pihak</div></div><div class="ri-stat-mark ri-mark-success">↩</div></div></div></div>
     </div>
 
     <section class="ri-table-card">
         <div class="ri-table-head">
-            <div><h5>Daftar Transfer</h5><p>Pantau seluruh aktivitas permintaan stok lintas aplikasi.</p></div>
+            <div><h5>Daftar Transfer</h5><p>{{ $isIncoming ? 'Daftar permintaan yang berasal dari aplikasi lain dan perlu ditangani Gudang PenjualanApp.' : 'Daftar permintaan yang dibuat PenjualanApp dan proses lanjutannya di aplikasi tujuan.' }}</p></div>
             <span class="text-muted small">{{ number_format($transfers->count()) }} transaksi</span>
         </div>
         <div class="ri-table-wrap table-responsive">
@@ -124,7 +134,7 @@
                             <div class="ri-transfer-id">{{ $transfer->transfer_uuid }}</div>
                             <span class="ri-reference">{{ $transfer->reference ?: 'Tanpa referensi' }}</span>
                         </td>
-                        <td><span class="ri-direction {{ $transfer->direction === 'incoming' ? 'ri-direction-in' : 'ri-direction-out' }}">{{ $transfer->direction === 'incoming' ? 'Dari Rental' : 'Ke Rental' }}</span></td>
+                        <td><span class="ri-direction {{ $transfer->direction === 'incoming' ? 'ri-direction-in' : 'ri-direction-out' }}">{{ $transfer->direction === 'incoming' ? 'Dari RentalAdhijasa' : 'Ke RentalAdhijasa' }}</span></td>
                         <td>
                             <ul class="ri-item-list">
                                 @foreach($transfer->lines as $line)
