@@ -302,44 +302,10 @@ class RentalIntegrationController extends Controller
     public function approve(RentalIntegrationTransfer $transfer)
     {
         $this->authorizeIncomingProvider($transfer);
-        DB::transaction(function () use ($transfer) {
-            $locked = RentalIntegrationTransfer::whereKey($transfer->id)->lockForUpdate()->firstOrFail();
-            abort_unless($locked->status === 'pending', 409, 'Transfer sudah diproses.');
-            $locked->update(['status' => 'approved', 'approved_by' => auth()->id(), 'approved_at' => now()]);
-        });
-        $this->syncRentalStatus($transfer->fresh(), 'approved');
-        return back()->with('success', 'Permintaan dari Rental disetujui.');
-    }
 
-    public function reject(Request $request, RentalIntegrationTransfer $transfer)
-    {
-        $this->authorizeIncomingProvider($transfer);
-        $request->validate(['reason' => ['required', 'string', 'max:1000']]);
-        DB::transaction(function () use ($transfer, $request) {
-            $locked = RentalIntegrationTransfer::whereKey($transfer->id)->lockForUpdate()->firstOrFail();
-            abort_unless($locked->status === 'pending', 409);
-            $metadata = $locked->metadata ?? [];
-            $metadata['rejection_reason'] = $request->reason;
-            $locked->update(['status' => 'rejected', 'metadata' => $metadata]);
-        });
-        $this->syncRentalStatus($transfer->fresh(), 'rejected');
-        return back()->with('success', 'Permintaan dari Rental ditolak.');
-    }
-
-    public function prepare(RentalIntegrationTransfer $transfer)
-    {
-        $this->authorizeIncomingProvider($transfer);
-        $this->changeIncomingStatus($transfer, 'approved', 'preparing');
-        $this->syncRentalStatus($transfer->fresh(), 'preparing');
-        return back()->with('success', 'Persiapan barang dicatat.');
-    }
-
-    public function ship(RentalIntegrationTransfer $transfer)
-    {
-        $this->authorizeIncomingProvider($transfer);
         DB::transaction(function () use ($transfer) {
             $locked = RentalIntegrationTransfer::with('lines')->whereKey($transfer->id)->lockForUpdate()->firstOrFail();
-            abort_unless($locked->status === 'preparing', 409, 'Transfer belum siap dikirim.');
+            abort_unless($locked->status === 'pending', 409, 'Transfer sudah diproses.');
             abort_if($locked->stock_moved_at, 409, 'Stok transfer ini sudah diproses.');
 
             foreach ($locked->lines as $line) {
@@ -359,11 +325,32 @@ class RentalIntegrationController extends Controller
                 }
             }
 
-            $locked->update(['status' => 'shipped', 'shipped_at' => now(), 'stock_moved_at' => now()]);
+            $locked->update([
+                'status' => 'shipped',
+                'approved_by' => auth()->id(),
+                'approved_at' => now(),
+                'shipped_at' => now(),
+                'stock_moved_at' => now(),
+            ]);
         }, 3);
 
         $this->syncRentalStatus($transfer->fresh(), 'shipped');
-        return back()->with('success', 'Barang berhasil dikirim dan stok PenjualanApp diperbarui.');
+        return back()->with('success', 'Permintaan disetujui. Barang langsung diproses dan stok PenjualanApp diperbarui.');
+    }
+
+    public function reject(Request $request, RentalIntegrationTransfer $transfer)
+    {
+        $this->authorizeIncomingProvider($transfer);
+        $request->validate(['reason' => ['required', 'string', 'max:1000']]);
+        DB::transaction(function () use ($transfer, $request) {
+            $locked = RentalIntegrationTransfer::whereKey($transfer->id)->lockForUpdate()->firstOrFail();
+            abort_unless($locked->status === 'pending', 409);
+            $metadata = $locked->metadata ?? [];
+            $metadata['rejection_reason'] = $request->reason;
+            $locked->update(['status' => 'rejected', 'metadata' => $metadata]);
+        });
+        $this->syncRentalStatus($transfer->fresh(), 'rejected');
+        return back()->with('success', 'Permintaan dari Rental ditolak.');
     }
 
     public function receive(RentalIntegrationTransfer $transfer)
