@@ -50,14 +50,19 @@ class RentalIntegrationController extends Controller
         return view('gudang.rental-integration.index', compact('transfers', 'direction'));
     }
 
-    public function mappings()
+    public function mappings(Request $request)
     {
+        $partners = IntegrationPartner::query()->where('is_active', true)
+            ->whereIn('system_code', ['rentaladhijasa', 'rentaldhyas', 'rentaldnd'])->orderBy('name')->get();
+        $selectedTarget = (string) $request->query('target_system', 'rentaladhijasa');
         $remoteAccessories = [];
         $catalogError = null;
-        $connection = $this->rentalConnection();
+        $connection = $this->rentalConnection($selectedTarget);
 
-        if ($connection['base_url'] === '' || $connection['api_key'] === '') {
-            $catalogError = 'Konfigurasi koneksi RentalAdhijasa belum lengkap.';
+        if (!$partners->contains('system_code', $selectedTarget) && !($selectedTarget === 'rentaladhijasa' && $connection['base_url'] !== '')) {
+            $catalogError = 'Aplikasi tujuan belum terdaftar atau belum aktif.';
+        } elseif ($connection['base_url'] === '' || $connection['api_key'] === '') {
+            $catalogError = 'Konfigurasi koneksi aplikasi tujuan belum lengkap.';
         } else {
             try {
                 $response = Http::acceptJson()->withHeaders(['X-Integration-Key' => $connection['api_key']])
@@ -65,144 +70,115 @@ class RentalIntegrationController extends Controller
                 if ($response->successful() && $response->json('system') === 'rental') {
                     $remoteAccessories = $response->json('mapping_accessories', []);
                 } else {
-                    $catalogError = 'Katalog RentalAdhijasa gagal dimuat (HTTP '.$response->status().').';
+                    $catalogError = 'Katalog '.$selectedTarget.' gagal dimuat (HTTP '.$response->status().').';
                 }
             } catch (\Throwable $exception) {
                 report($exception);
-                $catalogError = 'RentalAdhijasa tidak dapat dihubungi. Periksa koneksi API.';
+                $catalogError = 'Aplikasi tujuan tidak dapat dihubungi. Periksa koneksi API.';
             }
         }
 
         return view('gudang.rental-integration.mappings', [
+            'partners' => $partners,
+            'selectedTarget' => $selectedTarget,
             'accessories' => Accessories::where('divisi_id', auth()->user()->divisi_id)->orderBy('name')->get(),
             'remoteAccessories' => $remoteAccessories,
             'catalogError' => $catalogError,
             'accessoryMappings' => RentalAccessoryMapping::with('accessory')->whereHas('accessory', function ($query) {
                 $query->where('divisi_id', auth()->user()->divisi_id);
-            })->where('remote_system', 'rental')->latest()->get(),
+            })->where('remote_system', $selectedTarget)->latest()->get(),
             'itemMappings' => RentalItemMapping::with('item')->whereHas('item', function ($query) {
                 $query->where('divisi_id', auth()->user()->divisi_id);
-            })->where('remote_system', 'rental')->latest()->get(),
+            })->where('remote_system', $selectedTarget)->latest()->get(),
         ]);
     }
 
     public function storeAccessoryMapping(Request $request)
     {
+        $allowedTargets = IntegrationPartner::where('is_active', true)->whereIn('system_code', ['rentaladhijasa', 'rentaldhyas', 'rentaldnd'])->pluck('system_code')->all();
         $data = $request->validate([
+            'target_system' => ['required', Rule::in($allowedTargets)],
             'accessories_id' => ['required', 'integer', Rule::exists('accessories', 'id')->where('divisi_id', auth()->user()->divisi_id)],
             'remote_accessories_id' => ['required', 'integer', 'min:1'],
         ]);
-
-        $existing = RentalAccessoryMapping::where('remote_system', 'rental')
-            ->where('accessories_id', $data['accessories_id'])->first();
-        $remoteUsed = RentalAccessoryMapping::where('remote_system', 'rental')
-            ->where('remote_accessories_id', $data['remote_accessories_id'])
-            ->when($existing, fn ($query) => $query->where('id', '!=', $existing->id))
-            ->exists();
-        if ($remoteUsed) {
-            return back()->withInput()->withErrors(['remote_accessories_id' => 'ID Accessories Rental sudah dipakai mapping lain.']);
-        }
+        $target = $data['target_system'];
+        $existing = RentalAccessoryMapping::where('remote_system', $target)->where('accessories_id', $data['accessories_id'])->first();
+        $remoteUsed = RentalAccessoryMapping::where('remote_system', $target)->where('remote_accessories_id', $data['remote_accessories_id'])
+            ->when($existing, fn ($query) => $query->where('id', '!=', $existing->id))->exists();
+        if ($remoteUsed) return back()->withInput()->withErrors(['remote_accessories_id' => 'ID Accessories aplikasi tujuan sudah dipakai mapping lain.']);
 
         $uuid = $existing?->integration_uuid ?? (string) Str::uuid();
         $syncError = $this->syncMappingToRental([
-            'item_type' => 'accessory',
-            'integration_uuid' => $uuid,
-            'local_item_id' => $data['remote_accessories_id'],
-            'remote_item_id' => $data['accessories_id'],
+            'item_type' => 'accessory', 'integration_uuid' => $uuid,
+            'local_item_id' => $data['remote_accessories_id'], 'remote_item_id' => $data['accessories_id'],
+        ], $target);
+        if ($syncError) return back()->withInput()->withErrors(['mapping' => $syncError]);
+
+        if ($existing) $existing->update(['remote_accessories_id' => $data['remote_accessories_id']]);
+        else RentalAccessoryMapping::create([
+            'accessories_id' => $data['accessories_id'], 'remote_accessories_id' => $data['remote_accessories_id'],
+            'integration_uuid' => $uuid, 'remote_system' => $target,
         ]);
-        if ($syncError) {
-            return back()->withInput()->withErrors(['mapping' => $syncError]);
-        }
 
-        if ($existing) {
-            $existing->update(['remote_accessories_id' => $data['remote_accessories_id']]);
-        } else {
-            RentalAccessoryMapping::create([
-                'accessories_id' => $data['accessories_id'],
-                'remote_accessories_id' => $data['remote_accessories_id'],
-                'integration_uuid' => $uuid,
-                'remote_system' => 'rental',
-            ]);
-        }
-
-        return back()->with('success', 'Mapping Accessories tersimpan dan tersinkron ke RentalAdhijasa.');
+        return redirect()->route('gudang.rental-integration.mappings', ['target_system' => $target])
+            ->with('success', 'Mapping Accessories tersimpan dan tersinkron ke '.$target.'.');
     }
 
     public function storeItemMapping(Request $request)
     {
+        $allowedTargets = IntegrationPartner::where('is_active', true)->whereIn('system_code', ['rentaladhijasa', 'rentaldhyas', 'rentaldnd'])->pluck('system_code')->all();
         $data = $request->validate([
+            'target_system' => ['required', Rule::in($allowedTargets)],
             'item_id' => ['required', 'integer', Rule::exists('items', 'id')->where('divisi_id', auth()->user()->divisi_id)],
             'remote_item_id' => ['required', 'integer', 'min:1'],
         ]);
-
+        $target = $data['target_system'];
         $item = Item::findOrFail($data['item_id']);
-        $existing = RentalItemMapping::where('remote_system', 'rental')
-            ->where('item_id', $item->id)->first();
-        $remoteUsed = RentalItemMapping::where('remote_system', 'rental')
-            ->where('remote_item_id', $data['remote_item_id'])
-            ->when($existing, fn ($query) => $query->where('id', '!=', $existing->id))
-            ->exists();
-        if ($remoteUsed) {
-            return back()->withInput()->withErrors(['remote_item_id' => 'ID Item Rental sudah dipakai mapping lain.']);
-        }
+        $existing = RentalItemMapping::where('remote_system', $target)->where('item_id', $item->id)->first();
+        $remoteUsed = RentalItemMapping::where('remote_system', $target)->where('remote_item_id', $data['remote_item_id'])
+            ->when($existing, fn ($query) => $query->where('id', '!=', $existing->id))->exists();
+        if ($remoteUsed) return back()->withInput()->withErrors(['remote_item_id' => 'ID Item aplikasi tujuan sudah dipakai mapping lain.']);
 
         $uuid = $existing?->integration_uuid ?? (string) Str::uuid();
         $syncError = $this->syncMappingToRental([
-            'item_type' => 'item',
-            'integration_uuid' => $uuid,
-            'local_item_id' => $data['remote_item_id'],
-            'remote_item_id' => $item->id,
+            'item_type' => 'item', 'integration_uuid' => $uuid,
+            'local_item_id' => $data['remote_item_id'], 'remote_item_id' => $item->id,
             'serial_number' => $item->no_seri,
+        ], $target);
+        if ($syncError) return back()->withInput()->withErrors(['mapping' => $syncError]);
+
+        if ($existing) $existing->update(['remote_item_id' => $data['remote_item_id'], 'serial_number' => $item->no_seri]);
+        else RentalItemMapping::create([
+            'item_id' => $item->id, 'remote_item_id' => $data['remote_item_id'], 'serial_number' => $item->no_seri,
+            'integration_uuid' => $uuid, 'remote_system' => $target,
         ]);
-        if ($syncError) {
-            return back()->withInput()->withErrors(['mapping' => $syncError]);
-        }
 
-        if ($existing) {
-            $existing->update(['remote_item_id' => $data['remote_item_id'], 'serial_number' => $item->no_seri]);
-        } else {
-            RentalItemMapping::create([
-                'item_id' => $item->id,
-                'remote_item_id' => $data['remote_item_id'],
-                'serial_number' => $item->no_seri,
-                'integration_uuid' => $uuid,
-                'remote_system' => 'rental',
-            ]);
-        }
-
-        return back()->with('success', 'Mapping Item tersimpan dan tersinkron ke RentalAdhijasa.');
+        return redirect()->route('gudang.rental-integration.mappings', ['target_system' => $target])
+            ->with('success', 'Mapping Item tersimpan dan tersinkron ke '.$target.'.');
     }
 
-    private function syncMappingToRental(array $mapping): ?string
+    private function syncMappingToRental(array $mapping, string $targetSystem): ?string
     {
-        $connection = $this->rentalConnection();
-        $baseUrl = $connection['base_url'];
-        $secret = $connection['api_key'];
-
-        if ($baseUrl === '' || $secret === '') {
-            return 'URL RentalAdhijasa atau shared secret belum dikonfigurasi. Mapping tidak disimpan.';
+        $connection = $this->rentalConnection($targetSystem);
+        if ($connection['base_url'] === '' || $connection['api_key'] === '') {
+            return 'URL API atau API Key '.$targetSystem.' belum dikonfigurasi. Mapping tidak disimpan.';
         }
-
         try {
-            $response = Http::acceptJson()
-                ->withHeaders(['X-Integration-Key' => $secret])
-                ->timeout(15)
-                ->post($baseUrl.'/api/integration/v1/mappings', $mapping);
-
+            $response = Http::acceptJson()->withHeaders(['X-Integration-Key' => $connection['api_key']])
+                ->timeout(15)->post($connection['base_url'].'/api/integration/v1/mappings', $mapping);
             if (!$response->successful()) {
-                return 'Sinkronisasi mapping ke RentalAdhijasa gagal (HTTP '.$response->status().'): '.substr((string) $response->json('message', $response->body()), 0, 300);
+                return 'Sinkronisasi mapping ke '.$targetSystem.' gagal (HTTP '.$response->status().'): '.substr((string) $response->json('message', $response->body()), 0, 300);
             }
-
             return null;
         } catch (\Throwable $exception) {
             report($exception);
-            return 'RentalAdhijasa tidak dapat dihubungi. Mapping tidak disimpan di PenjualanApp.';
+            return $targetSystem.' tidak dapat dihubungi. Mapping tidak disimpan di PenjualanApp.';
         }
     }
 
     public function destroyAccessoryMapping(RentalAccessoryMapping $mapping)
     {
-        abort_unless($mapping->remote_system === 'rental', 404);
+        abort_unless(in_array($mapping->remote_system, ['rentaladhijasa', 'rentaldhyas', 'rentaldnd', 'rental'], true), 404);
         abort_unless((int) $mapping->accessory?->divisi_id === (int) auth()->user()->divisi_id, 403);
         $mapping->delete();
         return back()->with('success', 'Mapping Accessories dihapus.');
@@ -210,7 +186,7 @@ class RentalIntegrationController extends Controller
 
     public function destroyItemMapping(RentalItemMapping $mapping)
     {
-        abort_unless($mapping->remote_system === 'rental', 404);
+        abort_unless(in_array($mapping->remote_system, ['rentaladhijasa', 'rentaldhyas', 'rentaldnd', 'rental'], true), 404);
         abort_unless((int) $mapping->item?->divisi_id === (int) auth()->user()->divisi_id, 403);
         $mapping->delete();
         return back()->with('success', 'Mapping Item dihapus.');
