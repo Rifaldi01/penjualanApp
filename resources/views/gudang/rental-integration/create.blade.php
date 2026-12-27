@@ -24,14 +24,14 @@
                             </optgroup>
                             <optgroup label="Item (Nomor Seri)">
                                 @foreach($catalog['items'] as $item)
-                                <option value="item:{{ $item['remote_item_id'] }}:{{ $item['serial_number'] }}" data-type="item" data-remote-id="{{ $item['remote_item_id'] }}" data-uuid="" data-name="{{ $item['name'] }}" data-serial="{{ $item['serial_number'] }}" data-stock="1">{{ $item['name'] }} — {{ $item['serial_number'] }}</option>
+                                <option value="item:{{ $item['remote_item_id'] }}:{{ $item['serial_number'] }}" data-type="item" data-remote-id="{{ $item['remote_item_id'] }}" data-uuid="" data-name="{{ $item['name'] }}" data-category="{{ $item['category_name'] ?? '' }}" data-serial="{{ $item['serial_number'] }}" data-stock="1">{{ $item['name'] }} — {{ $item['serial_number'] }}</option>
                                 @endforeach
                             </optgroup>
                         </select><small class="text-muted catalog-stock"></small>
                     </div>
                     <div class="col-lg-2 col-md-4 mb-2"><label class="form-label">Jenis</label><input class="form-control item-type-label" readonly><input type="hidden" class="field-type" name="lines[0][item_type]"></div>
                     <div class="col-lg-2 col-md-4 mb-2"><label class="form-label">Jumlah</label><input type="number" min="1" value="1" class="form-control field-quantity" name="lines[0][quantity]" required></div>
-                    <div class="col-lg-2 col-md-4 mb-2"><label class="form-label">Nomor Seri</label><input class="form-control field-serial" readonly><input type="hidden" class="field-remote-id" name="lines[0][remote_item_id]"><input type="hidden" class="field-name" name="lines[0][name]"><input type="hidden" class="field-uuid" name="lines[0][integration_uuid]"><input type="hidden" class="field-serial-hidden" name="lines[0][serial_number]"></div>
+                    <div class="col-lg-2 col-md-4 mb-2"><label class="form-label">Nomor Seri</label><input class="form-control field-serial" readonly><input type="hidden" class="field-remote-id" name="lines[0][remote_item_id]"><input type="hidden" class="field-name" name="lines[0][name]"><input type="hidden" class="field-uuid" name="lines[0][integration_uuid]"><input type="hidden" class="field-serial-hidden" name="lines[0][serial_number]"><input type="hidden" class="field-category" name="lines[0][category_name]"></div>
                 </div>
             </div></div>
         </div>
@@ -57,6 +57,7 @@ document.addEventListener('DOMContentLoaded', function () {
         row.querySelector('.field-uuid').value = type === 'accessory' ? option.dataset.uuid : '';
         row.querySelector('.field-serial').value = type === 'item' ? option.dataset.serial : '';
         row.querySelector('.field-serial-hidden').value = type === 'item' ? option.dataset.serial : '';
+        row.querySelector('.field-category').value = type === 'item' ? (option.dataset.category || '') : '';
         const quantity = row.querySelector('.field-quantity');
         quantity.max = type === 'accessory' ? option.dataset.stock : 1;
         quantity.value = type === 'item' ? 1 : (quantity.value || 1);
