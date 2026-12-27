@@ -9,7 +9,7 @@
     <div class="row"><div class="col-lg-8"><div class="card"><div class="card-header">Hubungkan Accessories</div><div class="card-body">
         <form method="POST" action="{{ route('gudang.rental-integration.mapping.accessory') }}">@csrf
             <div class="mb-3"><label class="form-label">Aplikasi Tujuan</label><select id="mapping-target-app" class="form-select" required><option value="">Pilih aplikasi tujuan</option><option value="rentaladhijasa">RentalAdhijasa</option></select></div>
-            <div class="mb-3"><label class="form-label">Accessories PenjualanApp (Aplikasi Ini)</label><select name="accessories_id" id="mapping-local-accessory" class="form-select select2" data-placeholder="Cari nama atau kode Accessories PenjualanApp" required><option value="">Cari Accessories PenjualanApp</option>@foreach($accessories as $item)<option value="{{ $item->id }}" @selected(old('accessories_id') == $item->id)>{{ $item->name }} — {{ $item->code_acces }}</option>@endforeach</select></div>
+            <div class="mb-3" id="mapping-local-wrap" style="display:none"><label class="form-label">Accessories PenjualanApp (Aplikasi Ini)</label><select name="accessories_id" id="mapping-local-accessory" class="form-select select2" data-placeholder="Cari nama atau kode Accessories PenjualanApp"><option value="">Cari Accessories PenjualanApp</option>@foreach($accessories as $item)<option value="{{ $item->id }}" @selected(old('accessories_id') == $item->id)>{{ $item->name }} — {{ $item->code_acces }}</option>@endforeach</select></div>
             <div class="mb-3" id="mapping-remote-wrap" style="display:none"><label class="form-label">Accessories RentalAdhijasa (Aplikasi Tujuan)</label><select name="remote_accessories_id" id="mapping-remote-accessory" class="form-select select2" data-placeholder="Cari nama Accessories RentalAdhijasa"><option value="">Cari Accessories RentalAdhijasa</option>@foreach($remoteAccessories as $item)<option value="{{ $item['remote_item_id'] }}" @selected(old('remote_accessories_id') == $item['remote_item_id'])>{{ $item['name'] }}@if(!empty($item['code'])) — {{ $item['code'] }}@endif</option>@endforeach</select></div>
             <div class="alert alert-info py-2 small">Pilih aplikasi tujuan terlebih dahulu. Sistem menyarankan pasangan berdasarkan kemiripan nama/kode. Mapping tidak mengubah stok.</div>
             <div id="mapping-suggestion" class="small text-primary mb-3" aria-live="polite"></div>
@@ -27,15 +27,27 @@ document.addEventListener('DOMContentLoaded', function () {
     const output = document.getElementById('mapping-suggestion');
     const target = document.getElementById('mapping-target-app');
     const remoteWrap = document.getElementById('mapping-remote-wrap');
-    if (!local || !remote || !output || !target) return;
+    const localWrap = document.getElementById('mapping-local-wrap');
+    if (!local || !remote || !output || !target || !localWrap || !remoteWrap) return;
     const refreshTarget = function () {
         const enabled = target.value === 'rentaladhijasa';
+        localWrap.style.display = enabled ? '' : 'none';
         remoteWrap.style.display = enabled ? '' : 'none';
+        local.required = enabled;
         remote.required = enabled;
+        local.value = '';
         remote.value = '';
         output.textContent = '';
+        if (window.jQuery && window.jQuery.fn && window.jQuery.fn.select2) {
+            window.jQuery(local).trigger('change.select2');
+            window.jQuery(remote).trigger('change.select2');
+        }
     };
-    target.addEventListener('change', refreshTarget);
+    if (window.jQuery) {
+        window.jQuery(target).off('change.rentalMapping').on('change.rentalMapping', refreshTarget);
+    } else {
+        target.addEventListener('change', refreshTarget);
+    }
     refreshTarget();
     const normalize = value => (value || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
     const score = (left, right) => {
