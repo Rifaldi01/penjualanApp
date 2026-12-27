@@ -14,7 +14,7 @@ class IntegrationPartnerController extends Controller
     private const SYSTEMS = [
         'rentaladhijasa' => 'RentalAdhijasa',
         'rentaldhyas' => 'RentalDhyas',
-        'rentalapp' => 'RentalApp',
+        'rentaldnd' => 'RentalDnd',
     ];
 
     public function index()
