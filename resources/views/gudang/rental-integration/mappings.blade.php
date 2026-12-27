@@ -42,7 +42,7 @@ document.addEventListener('DOMContentLoaded', function () {
         if (!selected || !selected.value) { output.textContent = ''; return; }
         let best = null, bestScore = 0;
         Array.from(remote.options).forEach(option => {
-            if (!option.value) return;
+            if (!option.value || option.hidden) return;
             const current = score(selected.textContent, option.textContent);
             if (current > bestScore) { best = option; bestScore = current; }
         });
