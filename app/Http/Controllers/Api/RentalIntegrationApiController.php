@@ -332,7 +332,7 @@ class RentalIntegrationApiController extends Controller
 
             $transitions = $transfer->direction === 'outgoing'
                 ? [
-                    'pending' => ['approved', 'rejected', 'cancelled'],
+                    'pending' => ['approved', 'shipped', 'rejected', 'cancelled'],
                     'approved' => ['preparing', 'cancelled'],
                     'preparing' => ['shipped', 'cancelled'],
                     'return_requested' => ['return_accepted'],
@@ -365,7 +365,7 @@ class RentalIntegrationApiController extends Controller
             }
 
             $transfer->status = $data['status'];
-            if ($data['status'] === 'approved') $transfer->approved_at = now();
+            if (in_array($data['status'], ['approved', 'shipped'], true)) $transfer->approved_at = now();
             if ($data['status'] === 'shipped') $transfer->shipped_at = now();
             if ($data['status'] === 'received') $transfer->received_at = now();
             if ($data['status'] === 'return_accepted') $transfer->returned_at = now();
