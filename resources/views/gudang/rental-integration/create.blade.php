@@ -1,12 +1,20 @@
 @extends('layouts.master')
-@section('title', 'Permintaan ke RentalAdhijasa')
+@section('title', 'Buat Permintaan Stok')
 @section('content')
 <div class="container-fluid">
-    <div class="d-flex justify-content-between align-items-center mb-4"><div><h3>Buat Permintaan ke RentalAdhijasa</h3><p class="text-muted mb-0">Pilih Accessories yang sudah dimapping atau Item langsung dari katalog Rental berdasarkan nomor seri.</p></div><a href="{{ route('gudang.rental-integration.outgoing') }}" class="btn btn-light">Kembali</a></div>
+    <div class="d-flex justify-content-between align-items-center mb-4"><div><h3>Buat Permintaan Stok</h3><p class="text-muted mb-0">Pilih aplikasi tujuan, lalu pilih Accessories hasil mapping atau Item berdasarkan nomor seri.</p></div><a href="{{ route('gudang.rental-integration.outgoing') }}" class="btn btn-light">Kembali</a></div>
     @if($catalogError)<div class="alert alert-warning"><strong>Katalog belum tersedia.</strong> {{ $catalogError }}</div>@endif
     @if($errors->any())<div class="alert alert-danger">{{ $errors->first() }}</div>@endif
     <form method="POST" action="{{ route('gudang.rental-integration.store') }}">@csrf
         <div class="card mb-3"><div class="card-body">
+            <div class="mb-3"><label class="form-label">Aplikasi Tujuan</label>
+                <select name="target_system" id="target-system" class="form-select" required>
+                    @foreach($partners as $partner)
+                        <option value="{{ $partner->system_code }}" {{ $selectedTarget === $partner->system_code ? 'selected' : '' }}>{{ $partner->name }}</option>
+                    @endforeach
+                </select>
+                <small class="text-muted">Katalog akan dimuat ulang sesuai aplikasi tujuan.</small>
+            </div>
             <div class="mb-3"><label class="form-label">Referensi</label><input name="reference" class="form-control" value="{{ old('reference') }}"></div>
             <div class="mb-3"><label class="form-label">Catatan</label><textarea name="notes" class="form-control" rows="2">{{ old('notes') }}</textarea></div>
         </div></div>
@@ -14,7 +22,7 @@
             <div class="card mb-3 integration-line"><div class="card-body">
                 <div class="d-flex justify-content-between mb-2"><strong>Barang diminta</strong><button type="button" class="btn btn-sm btn-outline-danger remove-line">Hapus</button></div>
                 <div class="row">
-                    <div class="col-lg-6 mb-2"><label class="form-label">Barang dari RentalAdhijasa</label>
+                    <div class="col-lg-6 mb-2"><label class="form-label">Barang dari {{ $partners->firstWhere('system_code', $selectedTarget)?->name ?? $selectedTarget }}</label>
                         <select class="form-select catalog-item" required {{ $catalogError ? 'disabled' : '' }}>
                             <option value="">Pilih barang</option>
                             <optgroup label="Accessories">
@@ -45,6 +53,12 @@
 document.addEventListener('DOMContentLoaded', function () {
     const wrapper = document.getElementById('integration-lines');
     const addButton = document.getElementById('add-line');
+    const targetSelect = document.getElementById('target-system');
+    if (targetSelect) targetSelect.addEventListener('change', function () {
+        const url = new URL(window.location.href);
+        url.searchParams.set('target_system', targetSelect.value);
+        window.location.href = url.toString();
+    });
     let index = 1;
     function updateRow(row) {
         const select = row.querySelector('.catalog-item');
