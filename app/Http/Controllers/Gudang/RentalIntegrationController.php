@@ -7,6 +7,7 @@ use App\Models\Accessories;
 use App\Models\Divisi;
 use App\Models\Item;
 use App\Models\ItemIn;
+use App\Models\ItemCategory;
 use App\Models\RentalAccessoryMapping;
 use App\Models\RentalIntegrationTransfer;
 use App\Models\RentalItemMapping;
@@ -212,6 +213,7 @@ class RentalIntegrationController extends Controller
             'lines.*.integration_uuid' => ['nullable', 'uuid'],
             'lines.*.name' => ['required', 'string', 'max:255'],
             'lines.*.serial_number' => ['nullable', 'string', 'max:120'],
+            'lines.*.category_name' => ['nullable', 'string', 'max:255'],
             'lines.*.quantity' => ['required', 'integer', 'min:1'],
         ]);
 
