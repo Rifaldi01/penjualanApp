@@ -71,7 +71,14 @@ document.addEventListener('DOMContentLoaded', function () {
         clone.querySelectorAll('input').forEach(field => field.value = field.classList.contains('field-quantity') ? 1 : '');
         clone.querySelector('.catalog-item').selectedIndex = 0;
         clone.querySelector('.catalog-stock').textContent = '';
-        wrapper.appendChild(clone); index++;
+        clone.querySelectorAll('select').forEach(function (select) {
+            select.classList.remove('select2-hidden-accessible');
+            select.removeAttribute('data-select2-id');
+            select.removeAttribute('aria-hidden');
+            select.removeAttribute('tabindex');
+        });
+        wrapper.appendChild(clone);
+        if (window.initializeSelect2) window.initializeSelect2(clone); index++;
     });
     wrapper.addEventListener('click', e => {
         if (e.target.closest('.remove-line') && wrapper.querySelectorAll('.integration-line').length > 1) e.target.closest('.integration-line').remove();
