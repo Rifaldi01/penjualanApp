@@ -597,6 +597,7 @@ class RentalIntegrationController extends Controller
 
     private function rentalConnection(string $systemCode = 'rentaladhijasa'): array
     {
+        if ($systemCode === 'rental') $systemCode = 'rentaladhijasa';
         $partner = IntegrationPartner::query()->where('system_code', $systemCode)->where('is_active', true)->first();
         if ($partner) {
             return [
