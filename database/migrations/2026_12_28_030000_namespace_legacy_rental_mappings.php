@@ -9,23 +9,32 @@ return new class extends Migration
     {
         $accessoryConflict = DB::table('rental_accessory_mappings as legacy')
             ->join('rental_accessory_mappings as current', function ($join) {
-                $join->on('current.accessories_id', '=', 'legacy.accessories_id')
-                    ->where('current.remote_system', '=', 'rentaladhijasa');
+                $join->where('current.remote_system', '=', 'rentaladhijasa')
+                    ->where(function ($keys) {
+                        $keys->on('current.integration_uuid', '=', 'legacy.integration_uuid')
+                            ->orOn('current.accessories_id', '=', 'legacy.accessories_id')
+                            ->orOn('current.remote_accessories_id', '=', 'legacy.remote_accessories_id');
+                    });
             })
             ->where('legacy.remote_system', 'rental')
             ->exists();
 
         $itemConflict = DB::table('rental_item_mappings as legacy')
             ->join('rental_item_mappings as current', function ($join) {
-                $join->on('current.item_id', '=', 'legacy.item_id')
-                    ->where('current.remote_system', '=', 'rentaladhijasa');
+                $join->where('current.remote_system', '=', 'rentaladhijasa')
+                    ->where(function ($keys) {
+                        $keys->on('current.integration_uuid', '=', 'legacy.integration_uuid')
+                            ->orOn('current.item_id', '=', 'legacy.item_id')
+                            ->orOn('current.remote_item_id', '=', 'legacy.remote_item_id')
+                            ->orOn('current.serial_number', '=', 'legacy.serial_number');
+                    });
             })
             ->where('legacy.remote_system', 'rental')
             ->exists();
 
         if ($accessoryConflict || $itemConflict) {
             throw new RuntimeException(
-                'Legacy Rental mappings conflict with RentalAdhijasa mappings. Resolve duplicate partner mappings before running this migration.'
+                'Legacy Rental mappings conflict with RentalAdhijasa mappings by UUID, local ID, remote ID, or serial number. Resolve duplicate partner mappings before running this migration.'
             );
         }
 
