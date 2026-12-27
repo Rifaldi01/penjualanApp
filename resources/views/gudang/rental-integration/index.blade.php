@@ -103,11 +103,6 @@
         </div>
     </section>
 
-    <div class="d-flex flex-wrap gap-2 mb-3">
-        <a href="{{ route('gudang.rental-integration.incoming') }}" class="btn {{ $isIncoming ? 'btn-primary' : 'btn-outline-primary' }}">Permintaan dari Aplikasi Lain</a>
-        <a href="{{ route('gudang.rental-integration.outgoing') }}" class="btn {{ !$isIncoming ? 'btn-primary' : 'btn-outline-primary' }}">Permintaan ke Aplikasi Lain</a>
-    </div>
-
     <div class="row g-3 mb-4">
         <div class="col-12 col-md-4"><div class="ri-stat"><div class="d-flex justify-content-between align-items-start"><div><div class="ri-stat-label">Menunggu Persetujuan</div><div class="ri-stat-value">{{ number_format($pendingCount) }}</div><div class="ri-stat-note">{{ $isIncoming ? 'Permintaan masuk dari RentalAdhijasa' : 'Permintaan yang dibuat PenjualanApp' }}</div></div><div class="ri-stat-mark ri-mark-warning">!</div></div></div></div>
         <div class="col-12 col-md-4"><div class="ri-stat"><div class="d-flex justify-content-between align-items-start"><div><div class="ri-stat-label">Menunggu Diterima</div><div class="ri-stat-value">{{ number_format($shippedCount) }}</div><div class="ri-stat-note">{{ $isIncoming ? 'Barang yang sudah dikirim dari Rental' : 'Barang yang sudah dikirim Rental' }}</div></div><div class="ri-stat-mark ri-mark-info">↗</div></div></div></div>
