@@ -55,6 +55,9 @@ class RentalIntegrationController extends Controller
     {
         $partners = IntegrationPartner::query()->where('is_active', true)
             ->whereIn('system_code', ['rentaladhijasa', 'rentaldhyas', 'rentaldnd'])->orderBy('name')->get();
+        if (!$partners->contains('system_code', 'rentaladhijasa') && config('services.rental_integration.rental_url')) {
+            $partners->push(new IntegrationPartner(['system_code' => 'rentaladhijasa', 'name' => 'RentalAdhijasa']));
+        }
         $selectedTarget = (string) $request->query('target_system', 'rentaladhijasa');
         $remoteAccessories = [];
         $catalogError = null;
