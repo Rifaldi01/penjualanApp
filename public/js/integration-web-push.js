@@ -21,7 +21,7 @@
             throw new Error('Konfigurasi Web Push belum lengkap. Periksa VAPID_PUBLIC_KEY.');
         }
 
-        const registration = await navigator.serviceWorker.register(workerUrl);
+        const registration = await navigator.serviceWorker.register(workerUrl, { updateViaCache: 'none' });
         await navigator.serviceWorker.ready;
 
         let subscription = await registration.pushManager.getSubscription();
@@ -46,7 +46,8 @@
         });
 
         if (!response.ok) {
-            throw new Error('Gagal menyimpan subscription Web Push ke server.');
+            const detail = await response.text();
+            throw new Error('Gagal menyimpan subscription Web Push (' + response.status + '). ' + detail.slice(0, 300));
         }
 
         button.textContent = 'Notifikasi desktop aktif';
@@ -55,20 +56,4 @@
     }
 
     window.enableIntegrationPushNotifications = enableIntegrationPushNotifications;
-
-    document.addEventListener('DOMContentLoaded', function () {
-        document.querySelectorAll('[data-enable-desktop-notifications]').forEach(function (button) {
-            button.addEventListener('click', async function () {
-                try {
-                    if ('Notification' in window && Notification.permission === 'granted') {
-                        await enableIntegrationPushNotifications(button);
-                    }
-                } catch (error) {
-                    console.error('Web Push gagal diaktifkan:', error);
-                    button.textContent = 'Gagal mengaktifkan push — coba lagi';
-                    button.disabled = false;
-                }
-            });
-        });
-    });
 })();
