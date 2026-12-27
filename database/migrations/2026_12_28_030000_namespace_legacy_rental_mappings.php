@@ -11,7 +11,7 @@ return new class extends Migration
             ->join('rental_accessory_mappings as current', function ($join) {
                 $join->where('current.remote_system', '=', 'rentaladhijasa')
                     ->where(function ($keys) {
-                        $keys->on('current.integration_uuid', '=', 'legacy.integration_uuid')
+                        $keys->whereColumn('current.integration_uuid', 'legacy.integration_uuid')
                             ->orOn('current.accessories_id', '=', 'legacy.accessories_id')
                             ->orOn('current.remote_accessories_id', '=', 'legacy.remote_accessories_id');
                     });
@@ -23,7 +23,7 @@ return new class extends Migration
             ->join('rental_item_mappings as current', function ($join) {
                 $join->where('current.remote_system', '=', 'rentaladhijasa')
                     ->where(function ($keys) {
-                        $keys->on('current.integration_uuid', '=', 'legacy.integration_uuid')
+                        $keys->whereColumn('current.integration_uuid', 'legacy.integration_uuid')
                             ->orOn('current.item_id', '=', 'legacy.item_id')
                             ->orOn('current.remote_item_id', '=', 'legacy.remote_item_id')
                             ->orOn('current.serial_number', '=', 'legacy.serial_number');
