@@ -47,7 +47,7 @@
                                 <span id="rental-integration-notification-badge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none">0</span>
                             @endif
                         </a>
-                        <div class="position-absolute end-0 mt-2 bg-white border rounded shadow-lg p-2 d-none" data-rental-integration-notification-panel style="z-index: 1080; min-width: 320px; max-width: min(380px, 90vw); max-height: 70vh; overflow-y: auto;">
+                        <div class="integration-notification-panel position-absolute end-0 mt-2 bg-white border rounded shadow-lg p-2 d-none" data-rental-integration-notification-panel role="region" aria-label="Permintaan Rental">
                             <h6 class="px-2 py-1 mb-1">Permintaan Rental</h6>
                             <div class="header-notifications-list">
                                 @forelse($rentalIntegrationNotifications as $notification)
@@ -100,6 +100,74 @@
         </nav>
     </div>
 </header>
+
+<style>
+.integration-notification-panel {
+    z-index: 1080;
+    width: min(380px, calc(100vw - 2rem));
+    max-height: min(70vh, 620px);
+    overflow-y: auto;
+    overflow-x: hidden;
+    overscroll-behavior: contain;
+}
+.integration-notification-panel .header-notifications-list {
+    min-width: 0;
+}
+.integration-notification-panel .dropdown-item {
+    white-space: normal;
+    overflow-wrap: anywhere;
+    line-height: 1.45;
+    padding: .75rem .65rem;
+}
+.integration-notification-panel h6 {
+    font-weight: 700;
+}
+@media (max-width: 767.98px) {
+    header .topbar .navbar {
+        gap: .5rem !important;
+        flex-wrap: nowrap;
+        min-width: 0;
+    }
+    header .topbar .card-title {
+        min-width: 0;
+        max-width: 42vw;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font-size: 1rem;
+        margin-bottom: 0;
+    }
+    header .topbar .user-box {
+        padding-left: .25rem !important;
+        padding-right: .25rem !important;
+    }
+    header .topbar .user-info {
+        display: none;
+    }
+    .integration-notification-panel {
+        position: fixed !important;
+        top: 4.25rem;
+        left: .5rem;
+        right: .5rem;
+        width: auto;
+        max-width: none;
+        max-height: calc(100dvh - 5rem);
+        margin-top: 0 !important;
+        border-radius: .75rem !important;
+        padding: .65rem !important;
+    }
+    .integration-notification-panel .dropdown-item {
+        padding: .85rem .65rem;
+    }
+}
+@media (max-width: 380px) {
+    header .topbar .card-title {
+        max-width: 32vw;
+        font-size: .9rem;
+    }
+}
+</style>
+
 
 @auth
 <script>
