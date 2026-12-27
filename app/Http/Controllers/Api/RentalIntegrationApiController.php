@@ -334,7 +334,7 @@ class RentalIntegrationApiController extends Controller
             $transitions = $transfer->direction === 'outgoing'
                 ? [
                     'pending' => ['approved', 'shipped', 'rejected', 'cancelled'],
-                    'approved' => ['preparing', 'cancelled'],
+                    'approved' => ['preparing', 'shipped', 'cancelled'],
                     'preparing' => ['shipped', 'cancelled'],
                     'return_requested' => ['return_accepted'],
                 ]
