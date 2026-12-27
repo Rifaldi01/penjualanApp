@@ -9,6 +9,16 @@ class RentalIntegrationTransfer extends Model
 {
     protected static function booted(): void
     {
+        static::creating(function (self $transfer) {
+            if (blank($transfer->transfer_uuid)) {
+                do {
+                    $code = 'REQ-'.strtoupper(bin2hex(random_bytes(8)));
+                } while (static::where('transfer_uuid', $code)->exists());
+
+                $transfer->transfer_uuid = $code;
+            }
+        });
+
         static::created(function (self $transfer) {
             if ($transfer->direction !== 'incoming') {
                 return;
