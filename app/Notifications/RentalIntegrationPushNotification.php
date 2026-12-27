@@ -25,7 +25,7 @@ class RentalIntegrationPushNotification extends Notification
 
     public function toWebPush($notifiable, $notification): WebPushMessage
     {
-        return WebPushMessage::create()
+        return (new WebPushMessage())
             ->title($this->title)
             ->body($this->message)
             ->icon('/favicon.ico')
