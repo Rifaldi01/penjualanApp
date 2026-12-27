@@ -58,6 +58,53 @@ class RentalIntegrationTransfer extends Model
                 ));
             });
         });
+        static::created(function (self $transfer) {
+            if ($transfer->direction !== 'incoming' || !$transfer->source_division_id) {
+                return;
+            }
+
+            \Illuminate\Support\Facades\DB::afterCommit(function () use ($transfer) {
+                \App\Support\RentalIntegrationPush::send(
+                    \App\Models\User::role('gudang')
+                        ->where('divisi_id', $transfer->source_division_id)->get(),
+                    'Permintaan barang dari Rental',
+                    'Ada permintaan barang baru dari RentalAdhijasa.',
+                    route('gudang.rental-integration.index'),
+                    'sales-rental-transfer-'.$transfer->transfer_uuid
+                );
+            });
+        });
+
+        static::updated(function (self $transfer) {
+            if (!$transfer->wasChanged('status')) {
+                return;
+            }
+
+            \Illuminate\Support\Facades\DB::afterCommit(function () use ($transfer) {
+                if ($transfer->direction === 'incoming' && $transfer->status === 'return_requested' && $transfer->source_division_id) {
+                    \App\Support\RentalIntegrationPush::send(
+                        \App\Models\User::role('gudang')
+                            ->where('divisi_id', $transfer->source_division_id)->get(),
+                        'Permintaan retur dari Rental',
+                        'Ada pengajuan retur barang dari RentalAdhijasa.',
+                        route('gudang.rental-integration.index'),
+                        'sales-rental-return-'.$transfer->transfer_uuid
+                    );
+                    return;
+                }
+
+                if ($transfer->direction === 'outgoing' && in_array($transfer->status, ['shipped', 'rejected'], true) && $transfer->requested_by) {
+                    $approved = $transfer->status === 'shipped';
+                    \App\Support\RentalIntegrationPush::send(
+                        \App\Models\User::whereKey($transfer->requested_by)->get(),
+                        $approved ? 'Permintaan barang disetujui' : 'Permintaan barang ditolak',
+                        $approved ? 'Permintaan barang Anda telah diproses oleh PenjualanApp.' : 'Permintaan barang Anda ditolak oleh PenjualanApp.',
+                        route('gudang.rental-integration.index'),
+                        'sales-rental-result-'.$transfer->transfer_uuid
+                    );
+                }
+            });
+        });
     }
 
     protected $guarded = [];
