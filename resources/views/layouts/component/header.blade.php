@@ -205,29 +205,39 @@ document.addEventListener('DOMContentLoaded', function () {
     const enableDesktopNotifications = document.querySelector('[data-enable-desktop-notifications]');
 
     if (enableDesktopNotifications && 'Notification' in window) {
-        const updateNotificationButton = function () {
-            enableDesktopNotifications.textContent = Notification.permission === 'granted'
-                ? 'Aktifkan notifikasi push'
-                : (Notification.permission === 'denied' ? 'Notifikasi diblokir browser' : 'Aktifkan notifikasi desktop');
+        const updateNotificationButton = function (message) {
+            enableDesktopNotifications.textContent = message || (Notification.permission === 'denied'
+                ? 'Notifikasi diblokir browser'
+                : (Notification.permission === 'granted' ? 'Aktifkan notifikasi push' : 'Aktifkan notifikasi desktop'));
             enableDesktopNotifications.disabled = Notification.permission === 'denied';
         };
         updateNotificationButton();
         enableDesktopNotifications.addEventListener('click', async function () {
+            enableDesktopNotifications.disabled = true;
             try {
-                const permission = await Notification.requestPermission();
-                updateNotificationButton();
-                if (permission === 'granted') {
-                    if (window.enableIntegrationPushNotifications) {
-                        window.enableIntegrationPushNotifications(enableDesktopNotifications).catch(function (error) { console.error(error); });
-                    }
-                    new Notification('Notifikasi berhasil diaktifkan', {
-                        body: 'Pemberitahuan permintaan stok dan retur akan muncul di desktop.',
-                        icon: '/favicon.ico',
-                        tag: 'integration-notification-enabled'
-                    });
+                let permission = Notification.permission;
+                if (permission === 'default') {
+                    permission = await Notification.requestPermission();
                 }
+                if (permission !== 'granted') {
+                    updateNotificationButton(permission === 'denied' ? 'Notifikasi diblokir browser' : 'Izin notifikasi belum diberikan');
+                    return;
+                }
+
+                if (typeof window.enableIntegrationPushNotifications !== 'function') {
+                    throw new Error('Modul Web Push belum dimuat. Muat ulang halaman dan coba lagi.');
+                }
+
+                await window.enableIntegrationPushNotifications(enableDesktopNotifications);
+                new Notification('Notifikasi berhasil diaktifkan', {
+                    body: 'Pemberitahuan permintaan stok dan retur akan muncul di desktop.',
+                    icon: @json(asset('favicon.ico')),
+                    tag: 'integration-notification-enabled'
+                });
             } catch (error) {
-                console.error('Gagal meminta izin notifikasi desktop:', error);
+                console.error('Gagal mengaktifkan Web Push:', error);
+                updateNotificationButton('Gagal: ' + (error.message || 'Periksa Console'));
+                enableDesktopNotifications.disabled = false;
             }
         });
     } else if (enableDesktopNotifications) {
