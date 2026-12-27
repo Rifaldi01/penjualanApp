@@ -74,7 +74,7 @@
                     <div class="d-flex gap-3"><i class="fas fa-shield-alt text-primary mt-1"></i><div><strong class="d-block">Identitas tersinkron</strong><small class="text-muted">UUID integrasi digunakan untuk mengenali barang yang sama di kedua aplikasi.</small></div></div>
                     <hr>
                     <div class="d-flex justify-content-between small"><span class="text-muted">Katalog tujuan</span><strong>{{ count($remoteAccessories) }} accessories</strong></div>
-                    <div class="d-flex justify-content-between small mt-2"><span class="text-muted">Mapping tersimpan</span><strong>{{ $accessoryMappings->total() }}</strong></div>
+                    <div class="d-flex justify-content-between small mt-2"><span class="text-muted">Mapping tersimpan</span><strong>{{ $accessoryMappings->count() }}</strong></div>
                 </div>
             </div>
         </div>
@@ -82,7 +82,7 @@
             <div class="card mapping-panel">
                 <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
                     <div><h5 class="fw-bold mb-0">Mapping tersimpan</h5><small class="text-muted">Daftar pasangan barang yang sudah terhubung.</small></div>
-                    <span class="badge bg-light text-dark border">{{ $accessoryMappings->total() }} mapping</span>
+                    <span class="badge bg-light text-dark border">{{ $accessoryMappings->count() }} mapping</span>
                 </div>
                 <div class="card-body p-0">
                     <div class="table-responsive">
