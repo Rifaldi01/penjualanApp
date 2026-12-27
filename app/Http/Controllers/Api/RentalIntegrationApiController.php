@@ -21,7 +21,7 @@ class RentalIntegrationApiController extends Controller
     public function storeMapping(Request $request): JsonResponse
     {
         $partner = $request->attributes->get('integration_partner');
-        $remoteSystem = $partner?->system_code ?? 'rental';
+        $remoteSystem = $partner?->system_code ?? 'rentaladhijasa';
         $data = $request->validate([
             'item_type' => ['required', Rule::in(['accessory', 'item'])],
             'integration_uuid' => ['required', 'uuid'],
@@ -182,7 +182,7 @@ class RentalIntegrationApiController extends Controller
     {
         $data = $request->validate([
             'transfer_uuid' => ['required', 'string', 'max:36', 'regex:/^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|REQ-[A-F0-9]{16})$/'],
-            'requester_system' => ['required', Rule::in([$request->attributes->get('integration_partner')?->system_code ?? 'rental'])],
+            'requester_system' => ['required', Rule::in([$request->attributes->get('integration_partner')?->system_code ?? 'rentaladhijasa'])],
             'provider_system' => ['required', Rule::in(['penjualan'])],
             'source_division_id' => ['nullable', 'integer', 'min:1', 'exists:divisis,id'],
             'reference' => ['nullable', 'string', 'max:120'],
