@@ -5,8 +5,8 @@
     $isIncoming = $direction === 'incoming';
     $pageTitle = $isIncoming ? 'Permintaan Barang dari Aplikasi Lain' : 'Permintaan Barang ke Aplikasi Lain';
     $pageDescription = $isIncoming
-        ? 'Kelola permintaan barang yang dikirim oleh RentalAdhijasa ke divisi PenjualanApp.'
-        : 'Pantau permintaan barang yang diajukan PenjualanApp kepada RentalAdhijasa.';
+        ? 'Kelola permintaan barang yang dikirim oleh aplikasi partner ke divisi PenjualanApp.'
+        : 'Pantau permintaan barang yang diajukan PenjualanApp kepada aplikasi tujuan.';
     $pendingCount = $transfers->where('status', 'pending')->count();
     $shippedCount = $transfers->where('status', 'shipped')->count();
     $returnCount = $transfers->whereIn('status', ['return_requested', 'return_accepted'])->count();
@@ -104,8 +104,8 @@
     </section>
 
     <div class="row g-3 mb-4">
-        <div class="col-12 col-md-4"><div class="ri-stat"><div class="d-flex justify-content-between align-items-start"><div><div class="ri-stat-label">Menunggu Persetujuan</div><div class="ri-stat-value">{{ number_format($pendingCount) }}</div><div class="ri-stat-note">{{ $isIncoming ? 'Permintaan masuk dari RentalAdhijasa' : 'Permintaan yang dibuat PenjualanApp' }}</div></div><div class="ri-stat-mark ri-mark-warning">!</div></div></div></div>
-        <div class="col-12 col-md-4"><div class="ri-stat"><div class="d-flex justify-content-between align-items-start"><div><div class="ri-stat-label">Menunggu Diterima</div><div class="ri-stat-value">{{ number_format($shippedCount) }}</div><div class="ri-stat-note">{{ $isIncoming ? 'Barang yang sudah dikirim dari Rental' : 'Barang yang sudah dikirim Rental' }}</div></div><div class="ri-stat-mark ri-mark-info">↗</div></div></div></div>
+        <div class="col-12 col-md-4"><div class="ri-stat"><div class="d-flex justify-content-between align-items-start"><div><div class="ri-stat-label">Menunggu Persetujuan</div><div class="ri-stat-value">{{ number_format($pendingCount) }}</div><div class="ri-stat-note">{{ $isIncoming ? 'Permintaan masuk dari aplikasi partner' : 'Permintaan yang dibuat PenjualanApp' }}</div></div><div class="ri-stat-mark ri-mark-warning">!</div></div></div></div>
+        <div class="col-12 col-md-4"><div class="ri-stat"><div class="d-flex justify-content-between align-items-start"><div><div class="ri-stat-label">Menunggu Diterima</div><div class="ri-stat-value">{{ number_format($shippedCount) }}</div><div class="ri-stat-note">{{ $isIncoming ? 'Barang yang sudah dikirim partner' : 'Barang yang sudah dikirim aplikasi tujuan' }}</div></div><div class="ri-stat-mark ri-mark-info">↗</div></div></div></div>
         <div class="col-12 col-md-4"><div class="ri-stat"><div class="d-flex justify-content-between align-items-start"><div><div class="ri-stat-label">Proses Retur</div><div class="ri-stat-value">{{ number_format($returnCount) }}</div><div class="ri-stat-note">Menunggu konfirmasi kedua pihak</div></div><div class="ri-stat-mark ri-mark-success">↩</div></div></div></div>
     </div>
 
@@ -120,6 +120,8 @@
                 <tbody>
                 @foreach($transfers as $transfer)
                     @php
+                        $partnerCode = $isIncoming ? $transfer->requester_system : $transfer->provider_system;
+                        $partnerName = $partners->get($partnerCode)?->name ?? $partnerCode;
                         $status = $transfer->status;
                         $statusLabel = $statusLabels[$status] ?? ucfirst(str_replace('_', ' ', $status));
                         $statusClass = $statusClasses[$status] ?? 'status-muted';
@@ -129,7 +131,7 @@
                             <div class="ri-transfer-id">{{ $transfer->transfer_uuid }}</div>
                             <span class="ri-reference">{{ $transfer->reference ?: 'Tanpa referensi' }}</span>
                         </td>
-                        <td><span class="ri-direction {{ $transfer->direction === 'incoming' ? 'ri-direction-in' : 'ri-direction-out' }}">{{ $transfer->direction === 'incoming' ? 'Dari RentalAdhijasa' : 'Ke RentalAdhijasa' }}</span></td>
+                        <td><span class="ri-direction {{ $transfer->direction === 'incoming' ? 'ri-direction-in' : 'ri-direction-out' }}">{{ $transfer->direction === 'incoming' ? 'Dari '.$partnerName : 'Ke '.$partnerName }}</span></td>
                         <td>
                             <ul class="ri-item-list">
                                 @foreach($transfer->lines as $line)
@@ -159,9 +161,9 @@
                                 <form method="POST" action="{{ route('gudang.rental-integration.receive',$transfer) }}">@csrf @method('PATCH')<button class="btn btn-sm btn-success">Konfirmasi Terima</button></form>
                             @endif
                             @if($transfer->direction === 'outgoing' && $transfer->status === 'received' && !data_get($transfer->metadata,'status_sync_error'))
-                                <form method="POST" action="{{ route('gudang.rental-integration.return',$transfer) }}">@csrf @method('PATCH')<button class="btn btn-sm btn-outline-danger" onclick="return confirm('Ajukan retur ke RentalAdhijasa? Stok baru berubah setelah dikonfirmasi Rental.')">Ajukan Retur</button></form>
+                                <form method="POST" action="{{ route('gudang.rental-integration.return',$transfer) }}">@csrf @method('PATCH')<button class="btn btn-sm btn-outline-danger" onclick="return confirm('Ajukan retur ke {{ $partners->get($transfer->provider_system)?->name ?? $transfer->provider_system }}? Stok baru berubah setelah dikonfirmasi aplikasi tujuan.')">Ajukan Retur</button></form>
                             @elseif($transfer->direction === 'outgoing' && $transfer->status === 'return_requested')
-                                <span class="text-warning small">Menunggu konfirmasi Rental</span>
+                                <span class="text-warning small">Menunggu konfirmasi aplikasi tujuan</span>
                             @elseif($transfer->direction === 'outgoing' && $transfer->status === 'return_accepted')
                                 <span class="text-success small">Retur dikonfirmasi</span>
                             @endif
