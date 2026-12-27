@@ -103,6 +103,10 @@ class IntegrationPartnerController extends Controller
                 return back()->with('error', 'Koneksi gagal. Aplikasi tujuan merespons HTTP ' . $response->status() . '.');
             }
 
+            if ($response->json('system') !== 'rental') {
+                return back()->with('error', 'Koneksi merespons, tetapi API tujuan bukan katalog aplikasi Rental yang kompatibel.');
+            }
+
             $integration->update(['last_connected_at' => now()]);
             return back()->with('success', 'Koneksi ke ' . $integration->name . ' berhasil. API katalog dapat diakses.');
         } catch (\Throwable $exception) {
