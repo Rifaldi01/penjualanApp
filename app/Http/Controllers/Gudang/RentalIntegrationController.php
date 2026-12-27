@@ -8,6 +8,7 @@ use App\Models\Divisi;
 use App\Models\Item;
 use App\Models\ItemIn;
 use App\Models\ItemCategory;
+use App\Models\IntegrationPartner;
 use App\Models\RentalAccessoryMapping;
 use App\Models\RentalIntegrationTransfer;
 use App\Models\RentalItemMapping;
@@ -134,8 +135,9 @@ class RentalIntegrationController extends Controller
 
     private function syncMappingToRental(array $mapping): ?string
     {
-        $baseUrl = rtrim((string) config('services.rental_integration.rental_url'), '/');
-        $secret = (string) config('services.rental_integration.shared_secret');
+        $connection = $this->rentalConnection();
+        $baseUrl = $connection['base_url'];
+        $secret = $connection['api_key'];
 
         if ($baseUrl === '' || $secret === '') {
             return 'URL RentalAdhijasa atau shared secret belum dikonfigurasi. Mapping tidak disimpan.';
@@ -178,8 +180,9 @@ class RentalIntegrationController extends Controller
     {
         $catalog = ['accessories' => [], 'items' => []];
         $catalogError = null;
-        $baseUrl = rtrim((string) config('services.rental_integration.rental_url'), '/');
-        $secret = (string) config('services.rental_integration.shared_secret');
+        $connection = $this->rentalConnection();
+        $baseUrl = $connection['base_url'];
+        $secret = $connection['api_key'];
 
         if ($baseUrl === '' || $secret === '') {
             $catalogError = 'Konfigurasi URL RentalAdhijasa atau shared secret belum lengkap.';
@@ -506,8 +509,9 @@ class RentalIntegrationController extends Controller
 
     private function sendTransferRequest(RentalIntegrationTransfer $transfer): void
     {
-        $baseUrl = rtrim((string) config('services.rental_integration.rental_url'), '/');
-        $secret = (string) config('services.rental_integration.shared_secret');
+        $connection = $this->rentalConnection();
+        $baseUrl = $connection['base_url'];
+        $secret = $connection['api_key'];
         if ($baseUrl === '' || $secret === '') {
             $this->mergeMetadata($transfer, ['sync_error' => 'ADHIJASA_RENTAL_URL atau STOCK_INTEGRATION_SHARED_SECRET belum diatur.']);
             return;
@@ -545,8 +549,9 @@ class RentalIntegrationController extends Controller
 
     private function syncRentalStatus(RentalIntegrationTransfer $transfer, string $status): void
     {
-        $baseUrl = rtrim((string) config('services.rental_integration.rental_url'), '/');
-        $secret = (string) config('services.rental_integration.shared_secret');
+        $connection = $this->rentalConnection();
+        $baseUrl = $connection['base_url'];
+        $secret = $connection['api_key'];
         if ($baseUrl === '' || $secret === '') {
             $this->mergeMetadata($transfer, ['status_sync_error' => 'Konfigurasi URL atau shared secret belum lengkap.']);
             return;
@@ -564,6 +569,27 @@ class RentalIntegrationController extends Controller
             report($exception);
             $this->mergeMetadata($transfer, ['status_sync_error' => 'Status belum tersinkron ke RentalAdhijasa.']);
         }
+    }
+
+    private function rentalConnection(): array
+    {
+        $partner = IntegrationPartner::query()
+            ->where('system_code', 'rentaladhijasa')
+            ->where('is_active', true)
+            ->first();
+
+        if ($partner) {
+            return [
+                'base_url' => rtrim((string) $partner->base_url, '/'),
+                'api_key' => (string) $partner->remote_api_key,
+            ];
+        }
+
+        // Compatibility during migration from the previous .env configuration.
+        return [
+            'base_url' => rtrim((string) config('services.rental_integration.rental_url'), '/'),
+            'api_key' => (string) config('services.rental_integration.shared_secret'),
+        ];
     }
 
     private function mergeMetadata(RentalIntegrationTransfer $transfer, array $values): void
