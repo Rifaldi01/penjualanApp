@@ -1,8 +1,14 @@
 $(function() {
 	"use strict";
-	new PerfectScrollbar(".app-container"),
-	new PerfectScrollbar(".header-message-list"),
-	new PerfectScrollbar(".header-notifications-list"),
+	// Inisialisasi hanya pada elemen yang benar-benar ada.
+	// Constructor PerfectScrollbar pada selector kosong melempar error dan
+	// menghentikan inisialisasi MetisMenu serta tombol collapse sidebar.
+	[".app-container", ".header-message-list", ".header-notifications-list"].forEach(function (selector) {
+		const element = document.querySelector(selector);
+		if (element) {
+			new PerfectScrollbar(element);
+		}
+	}),
 
 
 	    $(".mobile-search-icon").on("click", function() {

@@ -66,6 +66,17 @@
                                 <td>{{ formatRupiah($item->price) }}</td>
                             </tr>
                         @endforeach
+
+                        @foreach($rentalOutgoingLines as $line)
+                            <tr>
+                                <td>{{ $line->transfer?->reference ?: $line->transfer?->transfer_uuid }}</td>
+                                <td class="text-center">{{ tanggal($line->transfer?->shipped_at ?? $line->created_at) }}</td>
+                                <td>{{ $line->serial_number }}</td>
+                                <td><a class="text-dark">{{ $line->name }}</a></td>
+                                <td>{{ $line->item?->cat?->name ?? data_get($line->metadata, 'category_name', '-') }}</td>
+                                <td>-</td>
+                            </tr>
+                        @endforeach
                     @endif
                     </tbody>
                 </table>

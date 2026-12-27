@@ -96,6 +96,7 @@
 
 </div>
 
+@vite('resources/js/app.js')
 @include('layouts.component.js')<!-- Mirrored from codervent.com/rocker/demo/vertical/index.html by HTTrack Website Copier/3.x [XR&CO'2014], Mon, 31 Jul 2023 15:39:19 GMT -->
 </html>
 @include('sweetalert::alert')

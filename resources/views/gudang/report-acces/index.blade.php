@@ -32,6 +32,20 @@
                             <td>{{$data->sale->customer->name ?? 'null'}}</td>
                         </tr>
                     @endforeach
+
+                    @foreach ($rentalOutgoingLines as $key => $line)
+                        <tr>
+                            <td>{{ $report->count() + $key + 1 }}</td>
+                            <td>{{ tanggal($line->transfer?->shipped_at ?? $line->created_at) }}</td>
+                            <td>{{ $line->transfer?->reference ?: $line->transfer?->transfer_uuid }}</td>
+                            <td>{{ $line->accessory?->code_acces ?? '-' }}</td>
+                            <td>{{ $line->name }}</td>
+                            <td>-</td>
+                            <td>{{ $line->quantity }}</td>
+                            <td>-</td>
+                            <td>RentalAdhijasa</td>
+                        </tr>
+                    @endforeach
                     </tbody>
                 </table>
             </div>

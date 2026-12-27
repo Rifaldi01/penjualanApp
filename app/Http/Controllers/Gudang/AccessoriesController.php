@@ -12,6 +12,7 @@ use App\Models\Accessories;
 use Illuminate\Http\Request;
 use App\Models\AccessoriesIn;
 use App\Models\AccessoriesSale;
+use App\Models\RentalIntegrationTransferLine;
 use Barryvdh\DomPDF\Facade\Pdf;
 use App\Models\AccessoriesRejecte;
 use App\Http\Controllers\Controller;
@@ -391,7 +392,22 @@ class AccessoriesController extends Controller
     public function report()
     {
         $report = AccessoriesSale::whereHas('accessories')->with('sale', 'accessories')->get();
-        return view('gudang.report-acces.index', compact('report'));
+
+        // Transfer Rental hanya ditampilkan setelah barang benar-benar dikirim
+        // (stock_moved_at diisi saat proses pengeluaran Gudang berhasil).
+        $rentalOutgoingLines = RentalIntegrationTransferLine::query()
+            ->where('item_type', 'accessory')
+            ->whereHas('transfer', function ($query) {
+                $query->where('direction', 'incoming')
+                    ->where('source_division_id', Auth::user()->divisi_id)
+                    ->whereNotNull('stock_moved_at');
+            })
+            ->with(['accessory', 'transfer'])
+            ->get()
+            ->sortByDesc(fn ($line) => $line->transfer?->shipped_at ?? $line->created_at)
+            ->values();
+
+        return view('gudang.report-acces.index', compact('report', 'rentalOutgoingLines'));
     }
     public function accesin()
     {

@@ -10,6 +10,8 @@ class ItemIn extends Model
     use HasFactory;
     protected $guarded = [];
 
+    protected $casts = ['is_external' => 'boolean'];
+
     public function cat()
     {
         return $this->belongsTo(ItemCategory::class, 'itemcategory_id', 'id');

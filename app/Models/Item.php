@@ -9,6 +9,7 @@ class Item extends Model
 {
     use HasFactory;
     protected $guarded = [];
+    protected $casts = ['is_external' => 'boolean'];
 
     public function cat()
     {

@@ -12,6 +12,7 @@ use App\Http\Controllers\Gudang\PermintaanController;
 use App\Http\Controllers\Gudang\PermintaanItemController;
 use App\Http\Controllers\Gudang\AccessoriesBalanceController;
 use App\Http\Controllers\Gudang\ReturnController;
+use App\Http\Controllers\Gudang\RentalIntegrationController;
 /*
 |--------------------------------------------------------------------------
 | Web Routes
@@ -112,7 +113,30 @@ Route::group(['middleware' => ['auth:web', 'role:gudang'], 'prefix' => 'gudang']
     Route::get('/accessories-balance/data', [AccessoriesBalanceController::class, 'data'])->name('gudang.accessories.balance.data');
     Route::get('balance/{id}/detail', [AccessoriesBalanceController::class, 'show'])->name('gudang.balance.show');
 
+    // Integrasi stok RentalAdhijasa
+    Route::get('/integrasi-rental', [RentalIntegrationController::class, 'index'])->name('gudang.rental-integration.index');
+    Route::post('/integrasi-rental/notifikasi/read', [RentalIntegrationController::class, 'markNotificationsRead'])->name('gudang.rental-integration.notifications.read');
+    Route::get('/integrasi-rental/mapping', [RentalIntegrationController::class, 'mappings'])->name('gudang.rental-integration.mappings');
+    Route::post('/integrasi-rental/mapping/accessory', [RentalIntegrationController::class, 'storeAccessoryMapping'])->name('gudang.rental-integration.mapping.accessory');
+    Route::post('/integrasi-rental/mapping/item', [RentalIntegrationController::class, 'storeItemMapping'])->name('gudang.rental-integration.mapping.item');
+    Route::delete('/integrasi-rental/mapping/accessory/{mapping}', [RentalIntegrationController::class, 'destroyAccessoryMapping'])->name('gudang.rental-integration.mapping.accessory.destroy');
+    Route::delete('/integrasi-rental/mapping/item/{mapping}', [RentalIntegrationController::class, 'destroyItemMapping'])->name('gudang.rental-integration.mapping.item.destroy');
+    Route::get('/integrasi-rental/create', [RentalIntegrationController::class, 'create'])->name('gudang.rental-integration.create');
+    Route::post('/integrasi-rental', [RentalIntegrationController::class, 'store'])->name('gudang.rental-integration.store');
+    Route::post('/integrasi-rental/{transfer}/retry', [RentalIntegrationController::class, 'retrySync'])->name('gudang.rental-integration.retry');
+    Route::patch('/integrasi-rental/{transfer}/approve', [RentalIntegrationController::class, 'approve'])->name('gudang.rental-integration.approve');
+    Route::patch('/integrasi-rental/{transfer}/reject', [RentalIntegrationController::class, 'reject'])->name('gudang.rental-integration.reject');
+    Route::patch('/integrasi-rental/{transfer}/receive', [RentalIntegrationController::class, 'receive'])->name('gudang.rental-integration.receive');
+    Route::patch('/integrasi-rental/{transfer}/return', [RentalIntegrationController::class, 'returnTransfer'])->name('gudang.rental-integration.return');
+    Route::patch('/integrasi-rental/{transfer}/confirm-return', [RentalIntegrationController::class, 'confirmReturn'])->name('gudang.rental-integration.confirm-return');
+
     //Retur Sales
     Route::get('/return-sales', [ReturnController::class, 'salesReturn'])->name('gudang.return.index');
 
+});
+
+
+Route::middleware('auth')->prefix('push')->name('push.')->group(function () {
+    Route::post('/subscribe', [\App\Http\Controllers\PushSubscriptionController::class, 'store'])->name('subscribe');
+    Route::delete('/subscribe', [\App\Http\Controllers\PushSubscriptionController::class, 'destroy'])->name('unsubscribe');
 });
