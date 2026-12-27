@@ -65,6 +65,18 @@ document.addEventListener('DOMContentLoaded', function () {
         row.querySelector('.catalog-stock').textContent = type === 'accessory' ? 'Stok katalog: ' + option.dataset.stock : (type === 'item' ? 'Satu unit per nomor seri.' : '');
     }
     wrapper.addEventListener('change', e => { if (e.target.matches('.catalog-item')) updateRow(e.target.closest('.integration-line')); });
+    if (window.jQuery) {
+        window.jQuery(wrapper).on('select2:select select2:clear', '.catalog-item', function () {
+            updateRow(this.closest('.integration-line'));
+        });
+    }
+    const requestForm = wrapper.closest('form');
+    requestForm.addEventListener('submit', function () {
+        wrapper.querySelectorAll('.integration-line').forEach(function (row) {
+            updateRow(row);
+        });
+    });
+
     addButton.addEventListener('click', function () {
         const clone = wrapper.querySelector('.integration-line').cloneNode(true);
         clone.querySelectorAll('[name]').forEach(field => field.name = field.name.replace(/lines\[0\]/, 'lines[' + index + ']'));
