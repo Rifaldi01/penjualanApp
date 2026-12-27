@@ -5374,3 +5374,10 @@ input::placeholder {
 	}
 
 }
+
+
+/* SweetAlert: sembunyikan input Select yang tidak digunakan pada notifikasi. */
+.swal2-container .swal2-select,
+.swal2-container .select2-container {
+    display: none !important;
+}
