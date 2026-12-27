@@ -49,6 +49,7 @@
                         </a>
                         <div class="integration-notification-panel position-absolute end-0 mt-2 bg-white border rounded shadow-lg p-2 d-none" data-rental-integration-notification-panel role="region" aria-label="Permintaan Rental">
                             <h6 class="px-2 py-1 mb-1">Permintaan Rental</h6>
+                            <button type="button" class="btn btn-sm btn-outline-primary w-100 mb-2" data-enable-desktop-notifications>Aktifkan notifikasi desktop</button>
                             <div class="integration-notification-items">
                                 @forelse($rentalIntegrationNotifications as $notification)
                                     <a class="dropdown-item text-wrap border-bottom py-2" href="{{ route('gudang.rental-integration.index') }}">
@@ -180,6 +181,55 @@
 @auth
 <script>
 document.addEventListener('DOMContentLoaded', function () {
+    const enableDesktopNotifications = document.querySelector('[data-enable-desktop-notifications]');
+
+    if (enableDesktopNotifications && 'Notification' in window) {
+        const updateNotificationButton = function () {
+            enableDesktopNotifications.textContent = Notification.permission === 'granted'
+                ? 'Notifikasi desktop aktif'
+                : (Notification.permission === 'denied' ? 'Notifikasi diblokir browser' : 'Aktifkan notifikasi desktop');
+            enableDesktopNotifications.disabled = Notification.permission !== 'default';
+        };
+        updateNotificationButton();
+        enableDesktopNotifications.addEventListener('click', async function () {
+            try {
+                const permission = await Notification.requestPermission();
+                updateNotificationButton();
+                if (permission === 'granted') {
+                    new Notification('Notifikasi berhasil diaktifkan', {
+                        body: 'Pemberitahuan permintaan stok dan retur akan muncul di desktop.',
+                        icon: '/favicon.ico',
+                        tag: 'integration-notification-enabled'
+                    });
+                }
+            } catch (error) {
+                console.error('Gagal meminta izin notifikasi desktop:', error);
+            }
+        });
+    } else if (enableDesktopNotifications) {
+        enableDesktopNotifications.textContent = 'Browser tidak mendukung notifikasi desktop';
+        enableDesktopNotifications.disabled = true;
+    }
+
+    const showIntegrationDesktopNotification = function (status) {
+        const isReturn = status === 'return_requested';
+        const title = isReturn ? 'Permintaan retur barang' : 'Permintaan stok baru';
+        const body = (isReturn ? 'Ada pengajuan retur barang dari RentalAdhijasa.' : 'Ada permintaan barang baru dari RentalAdhijasa.');
+
+        if ('Notification' in window && Notification.permission === 'granted') {
+            const notification = new Notification(title, {
+                body: body,
+                icon: '/favicon.ico',
+                tag: 'integration-transfer-' + (isReturn ? 'return' : 'request'),
+                renotify: true
+            });
+            notification.onclick = function () {
+                window.focus();
+                window.location.href = @json(route('gudang.rental-integration.index'));
+                notification.close();
+            };
+        }
+    };
     const trigger = document.querySelector('[data-rental-integration-notification-trigger]');
     const panel = document.querySelector('[data-rental-integration-notification-panel]');
     const badge = document.getElementById('rental-integration-notification-badge');
@@ -230,8 +280,14 @@ document.addEventListener('DOMContentLoaded', function () {
     @if(auth()->user()->hasRole('gudang') && auth()->user()->divisi_id)
     if (window.Echo) {
         window.Echo.private('integration.division.{{ (int) auth()->user()->divisi_id }}')
-            .listen('.integration.transfer.requested', function () { window.location.reload(); })
-            .listen('.integration.transfer.return.requested', function () { window.location.reload(); });
+            .listen('.integration.transfer.requested', function (event) {
+                showIntegrationDesktopNotification(event?.status || 'pending');
+                window.setTimeout(function () { window.location.reload(); }, 700);
+            })
+            .listen('.integration.transfer.return.requested', function (event) {
+                showIntegrationDesktopNotification(event?.status || 'return_requested');
+                window.setTimeout(function () { window.location.reload(); }, 700);
+            });
     }
     @endif
 });
