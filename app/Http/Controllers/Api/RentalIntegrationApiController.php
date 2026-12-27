@@ -146,10 +146,10 @@ class RentalIntegrationApiController extends Controller
 
         $partner = $request->attributes->get('integration_partner');
         if ($partner) {
-            if (!$partner->allows('provide_accessories')) {
+            if (!$partner->allows('request_accessories')) {
                 $accessories = collect();
             }
-            if (!$partner->allows('provide_items')) {
+            if (!$partner->allows('request_items')) {
                 $items = collect();
             }
         }
