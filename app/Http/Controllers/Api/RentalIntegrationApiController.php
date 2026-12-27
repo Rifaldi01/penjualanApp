@@ -159,7 +159,7 @@ class RentalIntegrationApiController extends Controller
     public function storeTransfer(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'transfer_uuid' => ['required', 'uuid'],
+            'transfer_uuid' => ['required', 'string', 'max:36', 'regex:/^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|REQ-[A-F0-9]{16})$/'],
             'requester_system' => ['required', Rule::in(['rental'])],
             'provider_system' => ['required', Rule::in(['penjualan'])],
             'source_division_id' => ['nullable', 'integer', 'min:1', 'exists:divisis,id'],
