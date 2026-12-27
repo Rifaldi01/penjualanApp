@@ -47,7 +47,8 @@ class RentalIntegrationController extends Controller
             })
             ->latest()->get();
 
-        return view('gudang.rental-integration.index', compact('transfers', 'direction'));
+        $partners = IntegrationPartner::query()->get()->keyBy('system_code');
+        return view('gudang.rental-integration.index', compact('transfers', 'direction', 'partners'));
     }
 
     public function mappings(Request $request)
