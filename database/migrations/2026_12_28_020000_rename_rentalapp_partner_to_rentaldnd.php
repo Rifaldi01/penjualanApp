@@ -10,10 +10,25 @@ return new class extends Migration
         $legacy = DB::table('integration_partners')->where('system_code', 'rentalapp')->first();
         $current = DB::table('integration_partners')->where('system_code', 'rentaldnd')->first();
 
+        $accessoryConflict = DB::table('rental_accessory_mappings as legacy')
+            ->join('rental_accessory_mappings as current', function ($join) {
+                $join->on('current.accessories_id', '=', 'legacy.accessories_id')
+                    ->where('current.remote_system', '=', 'rentaldnd');
+            })->where('legacy.remote_system', 'rentalapp')->exists();
+        $itemConflict = DB::table('rental_item_mappings as legacy')
+            ->join('rental_item_mappings as current', function ($join) {
+                $join->on('current.item_id', '=', 'legacy.item_id')
+                    ->where('current.remote_system', '=', 'rentaldnd');
+            })->where('legacy.remote_system', 'rentalapp')->exists();
+
         if ($legacy && $current) {
             throw new RuntimeException(
                 'Both rentalapp and rentaldnd integration partners exist. Reconcile their credentials and permissions before running this migration.'
             );
+        }
+
+        if ($accessoryConflict || $itemConflict) {
+            throw new RuntimeException('RentalApp and RentalDnd have conflicting stock mappings. Resolve them before running this migration.');
         }
 
         if ($legacy) {
@@ -30,6 +45,11 @@ return new class extends Migration
     public function down(): void
     {
         $current = DB::table('integration_partners')->where('system_code', 'rentaldnd')->first();
+
+        DB::table('rental_accessory_mappings')->where('remote_system', 'rentaldnd')->update(['remote_system' => 'rentalapp', 'updated_at' => now()]);
+        DB::table('rental_item_mappings')->where('remote_system', 'rentaldnd')->update(['remote_system' => 'rentalapp', 'updated_at' => now()]);
+        DB::table('rental_integration_transfers')->where('requester_system', 'rentaldnd')->update(['requester_system' => 'rentalapp', 'updated_at' => now()]);
+        DB::table('rental_integration_transfers')->where('provider_system', 'rentaldnd')->update(['provider_system' => 'rentalapp', 'updated_at' => now()]);
 
         if ($current) {
             DB::table('integration_partners')
