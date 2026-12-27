@@ -305,11 +305,11 @@ document.addEventListener('DOMContentLoaded', function () {
     if (window.Echo) {
         window.Echo.private('integration.division.{{ (int) auth()->user()->divisi_id }}')
             .listen('.integration.transfer.requested', function (event) {
-                showIntegrationDesktopNotification(event?.status || 'pending');
+
                 window.setTimeout(function () { window.location.reload(); }, 700);
             })
             .listen('.integration.transfer.return.requested', function (event) {
-                showIntegrationDesktopNotification(event?.status || 'return_requested');
+
                 window.setTimeout(function () { window.location.reload(); }, 700);
             });
     }
