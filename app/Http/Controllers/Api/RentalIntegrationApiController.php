@@ -163,6 +163,13 @@ class RentalIntegrationApiController extends Controller
             ])->values(),
             'accessories' => $accessories,
             'items' => $items,
+            // Full catalog is exposed for human-friendly mapping; stock availability is intentionally omitted.
+            'mapping_accessories' => ($partner && !$partner->allows('request_accessories') ? collect() : Accessories::query()
+                ->orderBy('name')->get(['id', 'name', 'code_acces'])->map(fn ($accessory) => [
+                    'remote_item_id' => (int) $accessory->id,
+                    'name' => $accessory->name,
+                    'code' => $accessory->code_acces,
+                ])->values()),
         ]);
     }
 
