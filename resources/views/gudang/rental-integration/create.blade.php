@@ -2,7 +2,7 @@
 @section('title', 'Permintaan ke RentalAdhijasa')
 @section('content')
 <div class="container-fluid">
-    <div class="d-flex justify-content-between align-items-center mb-4"><div><h3>Buat Permintaan ke RentalAdhijasa</h3><p class="text-muted mb-0">Pilih Accessories yang sudah dimapping atau Item langsung dari katalog Rental berdasarkan nomor seri.</p></div><a href="{{ route('gudang.rental-integration.index') }}" class="btn btn-light">Kembali</a></div>
+    <div class="d-flex justify-content-between align-items-center mb-4"><div><h3>Buat Permintaan ke RentalAdhijasa</h3><p class="text-muted mb-0">Pilih Accessories yang sudah dimapping atau Item langsung dari katalog Rental berdasarkan nomor seri.</p></div><a href="{{ route('gudang.rental-integration.outgoing') }}" class="btn btn-light">Kembali</a></div>
     @if($catalogError)<div class="alert alert-warning"><strong>Katalog belum tersedia.</strong> {{ $catalogError }}</div>@endif
     @if($errors->any())<div class="alert alert-danger">{{ $errors->first() }}</div>@endif
     <form method="POST" action="{{ route('gudang.rental-integration.store') }}">@csrf
