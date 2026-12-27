@@ -40,9 +40,9 @@
                             <td>{{ $line->transfer?->reference ?: $line->transfer?->transfer_uuid }}</td>
                             <td>{{ $line->accessory?->code_acces ?? '-' }}</td>
                             <td>{{ $line->name }}</td>
-                            <td>{{ formatRupiah($line->accessory?->price ?? 0) }}</td>
+                            <td>-</td>
                             <td>{{ $line->quantity }}</td>
-                            <td>{{ formatRupiah(($line->accessory?->price ?? 0) * $line->quantity) }}</td>
+                            <td>-</td>
                             <td>RentalAdhijasa</td>
                         </tr>
                     @endforeach
