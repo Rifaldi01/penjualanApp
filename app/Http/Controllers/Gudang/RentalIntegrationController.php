@@ -102,6 +102,7 @@ class RentalIntegrationController extends Controller
     public function storeAccessoryMapping(Request $request)
     {
         $allowedTargets = IntegrationPartner::where('is_active', true)->whereIn('system_code', ['rentaladhijasa', 'rentaldhyas', 'rentaldnd'])->pluck('system_code')->all();
+        if (!in_array('rentaladhijasa', $allowedTargets, true) && config('services.rental_integration.rental_url')) $allowedTargets[] = 'rentaladhijasa';
         $data = $request->validate([
             'target_system' => ['required', Rule::in($allowedTargets)],
             'accessories_id' => ['required', 'integer', Rule::exists('accessories', 'id')->where('divisi_id', auth()->user()->divisi_id)],
@@ -135,6 +136,7 @@ class RentalIntegrationController extends Controller
     public function storeItemMapping(Request $request)
     {
         $allowedTargets = IntegrationPartner::where('is_active', true)->whereIn('system_code', ['rentaladhijasa', 'rentaldhyas', 'rentaldnd'])->pluck('system_code')->all();
+        if (!in_array('rentaladhijasa', $allowedTargets, true) && config('services.rental_integration.rental_url')) $allowedTargets[] = 'rentaladhijasa';
         $data = $request->validate([
             'target_system' => ['required', Rule::in($allowedTargets)],
             'item_id' => ['required', 'integer', Rule::exists('items', 'id')->where('divisi_id', auth()->user()->divisi_id)],
