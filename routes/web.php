@@ -134,3 +134,4 @@ Route::group(['middleware' => ['auth:web', 'role:gudang'], 'prefix' => 'gudang']
     Route::get('/return-sales', [ReturnController::class, 'salesReturn'])->name('gudang.return.index');
 
 });
+\n\nRoute::middleware('auth')->prefix('push')->name('push.')->group(function () {\n    Route::post('/subscribe', [PushSubscriptionController::class, 'store'])->name('subscribe');\n    Route::delete('/subscribe', [PushSubscriptionController::class, 'destroy'])->name('unsubscribe');\n});\n
