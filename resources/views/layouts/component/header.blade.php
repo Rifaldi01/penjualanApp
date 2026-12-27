@@ -42,9 +42,9 @@
                         <a class="nav-link position-relative" href="#" role="button" aria-expanded="false" title="Notifikasi permintaan Rental" data-rental-integration-notification-trigger>
                             <i class="bx bx-bell fs-4 text-white"></i>
                             @if($rentalIntegrationUnreadCount)
-                                <span id="rental-integration-notification-badge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">{{ $rentalIntegrationUnreadCount }}</span>
+                                <span id="rental-integration-notification-badge" class="integration-notification-badge badge rounded-pill bg-danger">{{ $rentalIntegrationUnreadCount }}</span>
                             @else
-                                <span id="rental-integration-notification-badge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none">0</span>
+                                <span id="rental-integration-notification-badge" class="integration-notification-badge badge rounded-pill bg-danger d-none">0</span>
                             @endif
                         </a>
                         <div class="integration-notification-panel position-absolute end-0 mt-2 bg-white border rounded shadow-lg p-2 d-none" data-rental-integration-notification-panel role="region" aria-label="Permintaan Rental">
@@ -103,6 +103,27 @@
 </header>
 
 <style>
+.integration-notification-badge {
+    position: absolute;
+    top: -2px;
+    right: -5px;
+    left: auto;
+    transform: none;
+    z-index: 2;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 17px;
+    height: 17px;
+    padding: 0 4px;
+    border: 2px solid #fff;
+    border-radius: 999px;
+    box-sizing: border-box;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 1;
+    white-space: nowrap;
+}
 .integration-notification-panel {
     position: fixed !important;
     z-index: 1080;
