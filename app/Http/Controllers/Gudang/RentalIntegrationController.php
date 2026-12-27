@@ -550,7 +550,7 @@ class RentalIntegrationController extends Controller
 
         $now = now();
         foreach ($transfers as $transfer) {
-            \\App\\Models\\RentalIntegrationNotificationRead::query()->insertOrIgnore([
+            \App\Models\RentalIntegrationNotificationRead::query()->insertOrIgnore([
                 'user_id' => auth()->id(),
                 'transfer_id' => $transfer->id,
                 'notification_type' => $transfer->status === 'return_requested' ? 'return' : 'request',
