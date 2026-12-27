@@ -98,7 +98,7 @@ class RentalIntegrationTransfer extends Model
                     \App\Support\RentalIntegrationPush::send(
                         \App\Models\User::whereKey($transfer->requested_by)->get(),
                         $approved ? 'Permintaan barang disetujui' : 'Permintaan barang ditolak',
-                        $approved ? 'Permintaan barang Anda telah diproses oleh PenjualanApp.' : 'Permintaan barang Anda ditolak oleh PenjualanApp.',
+                        $approved ? 'Permintaan barang Anda telah disetujui oleh PenjualanApp.' : 'Permintaan barang Anda ditolak oleh PenjualanApp.',
                         route('gudang.rental-integration.index'),
                         'sales-rental-result-'.$transfer->transfer_uuid
                     );
