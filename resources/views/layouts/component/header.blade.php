@@ -2,7 +2,7 @@
     $rentalIntegrationNotifications = collect();
     $rentalIntegrationUnreadCount = 0;
     if (Auth::check() && Auth::user()->hasRole('gudang') && Auth::user()->divisi_id) {
-        $rentalIntegrationNotifications = \\App\\Models\\RentalIntegrationTransfer::with('lines')
+        $rentalIntegrationNotifications = \App\Models\RentalIntegrationTransfer::with('lines')
             ->where('direction', 'incoming')
             ->where('source_division_id', Auth::user()->divisi_id)
             ->whereIn('status', ['pending', 'return_requested'])
@@ -10,7 +10,7 @@
             ->take(6)
             ->get();
 
-        $rentalIntegrationUnreadCount = \\App\\Models\\RentalIntegrationTransfer::query()
+        $rentalIntegrationUnreadCount = \App\Models\RentalIntegrationTransfer::query()
             ->where('direction', 'incoming')
             ->where('source_division_id', Auth::user()->divisi_id)
             ->whereIn('status', ['pending', 'return_requested'])
