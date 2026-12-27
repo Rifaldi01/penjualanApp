@@ -126,8 +126,6 @@ Route::group(['middleware' => ['auth:web', 'role:gudang'], 'prefix' => 'gudang']
     Route::post('/integrasi-rental/{transfer}/retry', [RentalIntegrationController::class, 'retrySync'])->name('gudang.rental-integration.retry');
     Route::patch('/integrasi-rental/{transfer}/approve', [RentalIntegrationController::class, 'approve'])->name('gudang.rental-integration.approve');
     Route::patch('/integrasi-rental/{transfer}/reject', [RentalIntegrationController::class, 'reject'])->name('gudang.rental-integration.reject');
-    Route::patch('/integrasi-rental/{transfer}/prepare', [RentalIntegrationController::class, 'prepare'])->name('gudang.rental-integration.prepare');
-    Route::patch('/integrasi-rental/{transfer}/ship', [RentalIntegrationController::class, 'ship'])->name('gudang.rental-integration.ship');
     Route::patch('/integrasi-rental/{transfer}/receive', [RentalIntegrationController::class, 'receive'])->name('gudang.rental-integration.receive');
     Route::patch('/integrasi-rental/{transfer}/return', [RentalIntegrationController::class, 'returnTransfer'])->name('gudang.rental-integration.return');
     Route::patch('/integrasi-rental/{transfer}/confirm-return', [RentalIntegrationController::class, 'confirmReturn'])->name('gudang.rental-integration.confirm-return');
