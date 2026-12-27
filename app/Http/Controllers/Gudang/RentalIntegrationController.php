@@ -57,6 +57,7 @@ class RentalIntegrationController extends Controller
         $selectedTarget = (string) $request->query('target_system', 'rentaladhijasa');
         $remoteAccessories = [];
         $catalogError = null;
+        $selectedPartner = IntegrationPartner::where('system_code', $selectedTarget)->where('is_active', true)->first();
         $connection = $this->rentalConnection($selectedTarget);
 
         if (!$partners->contains('system_code', $selectedTarget) && !($selectedTarget === 'rentaladhijasa' && $connection['base_url'] !== '')) {
@@ -68,7 +69,8 @@ class RentalIntegrationController extends Controller
                 $response = Http::acceptJson()->withHeaders(['X-Integration-Key' => $connection['api_key']])
                     ->timeout(15)->get($connection['base_url'].'/api/integration/v1/catalog');
                 if ($response->successful() && $response->json('system') === 'rental') {
-                    $remoteAccessories = $response->json('mapping_accessories', []);
+                    $remoteAccessories = $selectedPartner && !$selectedPartner->allows('provide_accessories')
+                        ? [] : $response->json('mapping_accessories', []);
                 } else {
                     $catalogError = 'Katalog '.$selectedTarget.' gagal dimuat (HTTP '.$response->status().').';
                 }
@@ -102,6 +104,8 @@ class RentalIntegrationController extends Controller
             'remote_accessories_id' => ['required', 'integer', 'min:1'],
         ]);
         $target = $data['target_system'];
+        $partner = IntegrationPartner::where('system_code', $target)->where('is_active', true)->first();
+        abort_unless($partner && $partner->allows('provide_accessories'), 403, 'Partner belum diizinkan menyediakan Accessories.');
         $existing = RentalAccessoryMapping::where('remote_system', $target)->where('accessories_id', $data['accessories_id'])->first();
         $remoteUsed = RentalAccessoryMapping::where('remote_system', $target)->where('remote_accessories_id', $data['remote_accessories_id'])
             ->when($existing, fn ($query) => $query->where('id', '!=', $existing->id))->exists();
@@ -133,6 +137,8 @@ class RentalIntegrationController extends Controller
             'remote_item_id' => ['required', 'integer', 'min:1'],
         ]);
         $target = $data['target_system'];
+        $partner = IntegrationPartner::where('system_code', $target)->where('is_active', true)->first();
+        abort_unless($partner && $partner->allows('provide_items'), 403, 'Partner belum diizinkan menyediakan Item.');
         $item = Item::findOrFail($data['item_id']);
         $existing = RentalItemMapping::where('remote_system', $target)->where('item_id', $item->id)->first();
         $remoteUsed = RentalItemMapping::where('remote_system', $target)->where('remote_item_id', $data['remote_item_id'])
