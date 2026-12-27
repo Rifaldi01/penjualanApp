@@ -351,8 +351,12 @@ class RentalIntegrationApiController extends Controller
             'notes' => ['nullable', 'string', 'max:2000'],
         ]);
 
-        $transfer = DB::transaction(function () use ($data, $uuid) {
+        $partner = $request->attributes->get('integration_partner');
+        $partnerCode = $partner?->system_code;
+        $transfer = DB::transaction(function () use ($data, $uuid, $partnerCode) {
             $transfer = RentalIntegrationTransfer::with('lines')->where('transfer_uuid', $uuid)->lockForUpdate()->firstOrFail();
+            $expectedPartner = $transfer->direction === 'outgoing' ? $transfer->provider_system : $transfer->requester_system;
+            abort_unless($partnerCode ? $expectedPartner === $partnerCode : in_array($expectedPartner, ['rentaladhijasa', 'rental'], true), 403, 'Partner tidak memiliki akses untuk memperbarui transfer ini.');
 
             if ($transfer->status === $data['status']) {
                 return $transfer;
