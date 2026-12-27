@@ -19,6 +19,12 @@
                 <div class="menu-title">Dashboard</div>
             </a>
         </li>
+        <li>
+            <a href="{{ route('superadmin.integrations.index') }}">
+                <div class="parent-icon"><i class='bx bx-transfer-alt'></i></div>
+                <div class="menu-title">Integrasi Antar Aplikasi</div>
+            </a>
+        </li>
         <li class="menu-label">Account</li>
 
         <li>
