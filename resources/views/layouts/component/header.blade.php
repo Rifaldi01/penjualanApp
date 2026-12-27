@@ -74,29 +74,30 @@
                 </ul>
             </div>
             <div class="user-box dropdown px-3">
-                <a class="d-flex align-items-center nav-link dropdown-toggle gap-3 dropdown-toggle-nocaret" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                <a class="d-flex align-items-center nav-link gap-3" href="#" role="button"
+                   data-profile-dropdown-trigger aria-expanded="false">
                     <img src="{{asset('images/profile/'. Auth::user()->image)}}" class="user-img" alt="user avatar">
                     <div class="user-info">
                         <p class="user-name mb-0">{{Auth::user()->name}}</p>
                     </div>
                 </a>
-                <ul class="dropdown-menu dropdown-menu-end">
-
+                <ul class="dropdown-menu dropdown-menu-end" data-profile-dropdown-menu aria-hidden="true">
                     <li>
                         <a class="dropdown-item d-flex align-items-center" href="{{route('profile.edit.edit', Auth::user()->id)}}">
-                            <i class="bx bx-user fs-5"></i><span>Edit Profile</span></a>
+                            <i class="bx bx-user fs-5"></i><span>Edit Profile</span>
+                        </a>
                     </li>
+                    <li><div class="dropdown-divider mb-0"></div></li>
                     <li>
-                        <div class="dropdown-divider mb-0"></div>
+                        <a class="dropdown-item d-flex align-items-center" href="{{ route('logout') }}"
+                           onclick="event.preventDefault(); document.getElementById('logout-form').submit();">
+                            <i class="bx bx-log-out-circle"></i><span>Logout</span>
+                        </a>
                     </li>
-                    <li><a class="dropdown-item d-flex align-items-center" href="{{ route('logout') }}"
-                           onclick="event.preventDefault();
-						document.getElementById('logout-form').submit();"><i class="bx bx-log-out-circle"></i><span>Logout</span></a>
-                    </li>
-                    <form id="logout-form" action="{{ route('logout') }}" method="POST" class="d-none">
-                        @csrf
-                    </form>
                 </ul>
+                <form id="logout-form" action="{{ route('logout') }}" method="POST" class="d-none">
+                    @csrf
+                </form>
             </div>
         </nav>
     </div>
@@ -195,6 +196,28 @@
         max-width: 32vw;
         font-size: .9rem;
     }
+}
+
+.user-box {
+    position: relative;
+}
+.user-box [data-profile-dropdown-menu] {
+    display: none !important;
+    position: absolute !important;
+    top: calc(100% + 8px) !important;
+    right: 0 !important;
+    left: auto !important;
+    z-index: 2000 !important;
+    min-width: 190px;
+    margin: 0 !important;
+    padding: .5rem 0;
+    background: #fff;
+    border: 1px solid rgba(0, 0, 0, .1);
+    border-radius: .5rem;
+    box-shadow: 0 5px 20px rgba(0, 0, 0, .15);
+}
+.user-box [data-profile-dropdown-menu].is-open {
+    display: block !important;
 }
 </style>
 
@@ -326,6 +349,60 @@ document.addEventListener('DOMContentLoaded', function () {
     @endif
 });
 </script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    document.querySelectorAll('.user-box').forEach(function (userBox) {
+        const trigger = userBox.querySelector('[data-profile-dropdown-trigger]');
+        const menu = userBox.querySelector('[data-profile-dropdown-menu]');
+        if (!trigger || !menu) return;
+
+        trigger.addEventListener('click', function (event) {
+            event.preventDefault();
+            event.stopPropagation();
+            const willOpen = !menu.classList.contains('is-open');
+
+            document.querySelectorAll('[data-profile-dropdown-menu].is-open').forEach(function (openMenu) {
+                openMenu.classList.remove('is-open');
+                openMenu.setAttribute('aria-hidden', 'true');
+                const openTrigger = openMenu.parentElement.querySelector('[data-profile-dropdown-trigger]');
+                if (openTrigger) openTrigger.setAttribute('aria-expanded', 'false');
+            });
+
+            if (willOpen) {
+                menu.classList.add('is-open');
+                menu.setAttribute('aria-hidden', 'false');
+                trigger.setAttribute('aria-expanded', 'true');
+            }
+        });
+
+        menu.addEventListener('click', function (event) {
+            event.stopPropagation();
+        });
+    });
+
+    document.addEventListener('click', function () {
+        document.querySelectorAll('[data-profile-dropdown-menu].is-open').forEach(function (menu) {
+            menu.classList.remove('is-open');
+            menu.setAttribute('aria-hidden', 'true');
+            const trigger = menu.parentElement.querySelector('[data-profile-dropdown-trigger]');
+            if (trigger) trigger.setAttribute('aria-expanded', 'false');
+        });
+    });
+
+    document.addEventListener('keydown', function (event) {
+        if (event.key === 'Escape') {
+            document.querySelectorAll('[data-profile-dropdown-menu].is-open').forEach(function (menu) {
+                menu.classList.remove('is-open');
+                menu.setAttribute('aria-hidden', 'true');
+                const trigger = menu.parentElement.querySelector('[data-profile-dropdown-trigger]');
+                if (trigger) trigger.setAttribute('aria-expanded', 'false');
+            });
+        }
+    });
+});
+</script>
+
 @endauth
 
 <script src="{{ asset('js/integration-web-push.js') }}" defer></script>
