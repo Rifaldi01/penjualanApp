@@ -68,7 +68,7 @@ class RentalIntegrationTransfer extends Model
                     \App\Models\User::role('gudang')
                         ->where('divisi_id', $transfer->source_division_id)->get(),
                     'Permintaan barang dari Rental',
-                    'Ada permintaan barang baru dari RentalAdhijasa.',
+                    'Ada permintaan barang baru dari '.(IntegrationPartner::where('system_code', $transfer->requester_system)->value('name') ?: $transfer->requester_system).'.',
                     route('gudang.rental-integration.index'),
                     'sales-rental-transfer-'.$transfer->transfer_uuid
                 );
@@ -86,7 +86,7 @@ class RentalIntegrationTransfer extends Model
                         \App\Models\User::role('gudang')
                             ->where('divisi_id', $transfer->source_division_id)->get(),
                         'Permintaan retur dari Rental',
-                        'Ada pengajuan retur barang dari RentalAdhijasa.',
+                        'Ada pengajuan retur barang dari '.(IntegrationPartner::where('system_code', $transfer->requester_system)->value('name') ?: $transfer->requester_system).'.',
                         route('gudang.rental-integration.index'),
                         'sales-rental-return-'.$transfer->transfer_uuid
                     );
@@ -98,7 +98,9 @@ class RentalIntegrationTransfer extends Model
                     \App\Support\RentalIntegrationPush::send(
                         \App\Models\User::whereKey($transfer->requested_by)->get(),
                         $approved ? 'Permintaan barang disetujui' : 'Permintaan barang ditolak',
-                        $approved ? 'Permintaan barang Anda telah disetujui oleh PenjualanApp.' : 'Permintaan barang Anda ditolak oleh PenjualanApp.',
+                        $approved
+                            ? 'Permintaan barang Anda telah disetujui oleh '.(IntegrationPartner::where('system_code', $transfer->provider_system)->value('name') ?: $transfer->provider_system).'.'
+                            : 'Permintaan barang Anda ditolak oleh '.(IntegrationPartner::where('system_code', $transfer->provider_system)->value('name') ?: $transfer->provider_system).'.',
                         route('gudang.rental-integration.index'),
                         'sales-rental-result-'.$transfer->transfer_uuid
                     );
