@@ -1,14 +1,21 @@
 @php
     $rentalIntegrationNotifications = collect();
+    $rentalIntegrationUnreadCount = 0;
     if (Auth::check() && Auth::user()->hasRole('gudang') && Auth::user()->divisi_id) {
-        $rentalIntegrationNotifications = \App\Models\RentalIntegrationTransfer::with('lines')
+        $rentalIntegrationNotifications = \\App\\Models\\RentalIntegrationTransfer::with('lines')
+            ->where('direction', 'incoming')
+            ->where('source_division_id', Auth::user()->divisi_id)
+            ->whereIn('status', ['pending', 'return_requested'])
+            ->latest()
+            ->take(6)
+            ->get();
+
+        $rentalIntegrationUnreadCount = \\App\\Models\\RentalIntegrationTransfer::query()
             ->where('direction', 'incoming')
             ->where('source_division_id', Auth::user()->divisi_id)
             ->whereIn('status', ['pending', 'return_requested'])
             ->whereRaw("NOT EXISTS (SELECT 1 FROM rental_integration_notification_reads r WHERE r.user_id = ? AND r.transfer_id = rental_integration_transfers.id AND r.notification_type = CASE WHEN rental_integration_transfers.status = 'return_requested' THEN 'return' ELSE 'request' END)", [Auth::id()])
-            ->latest()
-            ->take(6)
-            ->get();
+            ->count();
     }
 @endphp
 <header>
@@ -34,8 +41,8 @@
                     <li class="nav-item position-relative">
                         <a class="nav-link position-relative" href="#" role="button" aria-expanded="false" title="Notifikasi permintaan Rental" data-rental-integration-notification-trigger>
                             <i class="bx bx-bell fs-4 text-white"></i>
-                            @if($rentalIntegrationNotifications->count())
-                                <span id="rental-integration-notification-badge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">{{ $rentalIntegrationNotifications->count() }}</span>
+                            @if($rentalIntegrationUnreadCount)
+                                <span id="rental-integration-notification-badge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">{{ $rentalIntegrationUnreadCount }}</span>
                             @else
                                 <span id="rental-integration-notification-badge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none">0</span>
                             @endif
