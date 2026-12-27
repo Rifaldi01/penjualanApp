@@ -22,14 +22,32 @@ class RentalIntegrationController extends Controller
 {
     public function index()
     {
+        return redirect()->route('gudang.rental-integration.incoming');
+    }
+
+    public function incoming()
+    {
+        return $this->transferPage('incoming');
+    }
+
+    public function outgoing()
+    {
+        return $this->transferPage('outgoing');
+    }
+
+    private function transferPage(string $direction)
+    {
+        abort_unless(in_array($direction, ['incoming', 'outgoing'], true), 404);
         $divisionId = auth()->user()->divisi_id;
         $transfers = RentalIntegrationTransfer::with('lines')
+            ->where('direction', $direction)
             ->where(function ($query) use ($divisionId) {
                 $query->where('source_division_id', $divisionId)
                     ->orWhere('destination_division_id', $divisionId);
             })
             ->latest()->get();
-        return view('gudang.rental-integration.index', compact('transfers'));
+
+        return view('gudang.rental-integration.index', compact('transfers', 'direction'));
     }
 
     public function mappings()
