@@ -11,7 +11,7 @@ return new class extends Migration
         Schema::create('push_subscriptions', function (Blueprint $table) {
             $table->bigIncrements('id');
             $table->morphs('subscribable');
-            $table->string('endpoint', 2000)->unique();
+            $table->string('endpoint', 700)->unique();
             $table->string('public_key')->nullable();
             $table->string('auth_token')->nullable();
             $table->string('content_encoding')->nullable();
