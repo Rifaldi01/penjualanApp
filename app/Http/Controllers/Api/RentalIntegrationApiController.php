@@ -20,6 +20,8 @@ class RentalIntegrationApiController extends Controller
 {
     public function storeMapping(Request $request): JsonResponse
     {
+        $partner = $request->attributes->get('integration_partner');
+        $remoteSystem = $partner?->system_code ?? 'rental';
         $data = $request->validate([
             'item_type' => ['required', Rule::in(['accessory', 'item'])],
             'integration_uuid' => ['required', 'uuid'],
@@ -32,7 +34,7 @@ class RentalIntegrationApiController extends Controller
             abort_unless(Accessories::whereKey($data['local_item_id'])->exists(), 422, 'Accessories PenjualanApp tidak ditemukan.');
             abort_if(RentalItemMapping::where('integration_uuid', $data['integration_uuid'])->exists(), 409, 'UUID sudah dipakai oleh mapping Item.');
 
-            $mapping = RentalAccessoryMapping::where('remote_system', 'rental')
+            $mapping = RentalAccessoryMapping::where('remote_system', $remoteSystem)
                 ->where(function ($query) use ($data) {
                     $query->where('accessories_id', $data['local_item_id'])
                         ->orWhere('remote_accessories_id', $data['remote_item_id'])
@@ -53,7 +55,7 @@ class RentalIntegrationApiController extends Controller
                     'accessories_id' => $data['local_item_id'],
                     'remote_accessories_id' => $data['remote_item_id'],
                     'integration_uuid' => $data['integration_uuid'],
-                    'remote_system' => 'rental',
+                    'remote_system' => $remoteSystem,
                 ]);
             } else {
                 $mapping->update([
@@ -69,7 +71,7 @@ class RentalIntegrationApiController extends Controller
             abort_unless(Item::whereKey($data['local_item_id'])->where('no_seri', $data['serial_number'])->exists(), 422, 'Item atau nomor seri PenjualanApp tidak cocok.');
             abort_if(RentalAccessoryMapping::where('integration_uuid', $data['integration_uuid'])->exists(), 409, 'UUID sudah dipakai oleh mapping Accessories.');
 
-            $mapping = RentalItemMapping::where('remote_system', 'rental')
+            $mapping = RentalItemMapping::where('remote_system', $remoteSystem)
                 ->where(function ($query) use ($data) {
                     $query->where('item_id', $data['local_item_id'])
                         ->orWhere('remote_item_id', $data['remote_item_id'])
@@ -93,7 +95,7 @@ class RentalIntegrationApiController extends Controller
                     'remote_item_id' => $data['remote_item_id'],
                     'serial_number' => $data['serial_number'],
                     'integration_uuid' => $data['integration_uuid'],
-                    'remote_system' => 'rental',
+                    'remote_system' => $remoteSystem,
                 ]);
             } else {
                 $mapping->update([
@@ -112,8 +114,10 @@ class RentalIntegrationApiController extends Controller
 
     public function catalog(Request $request): JsonResponse
     {
+        $partner = $request->attributes->get('integration_partner');
+        $remoteSystem = $partner?->system_code ?? 'rental';
         $accessories = RentalAccessoryMapping::with('accessory')
-            ->where('remote_system', 'rental')
+            ->where('remote_system', $remoteSystem)
             ->get()
             ->filter(fn ($mapping) => $mapping->accessory && (int) $mapping->accessory->stok > 0)
             ->map(fn ($mapping) => [
@@ -178,7 +182,7 @@ class RentalIntegrationApiController extends Controller
     {
         $data = $request->validate([
             'transfer_uuid' => ['required', 'string', 'max:36', 'regex:/^(?:[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}|REQ-[A-F0-9]{16})$/'],
-            'requester_system' => ['required', Rule::in(['rental'])],
+            'requester_system' => ['required', Rule::in([$request->attributes->get('integration_partner')?->system_code ?? 'rental'])],
             'provider_system' => ['required', Rule::in(['penjualan'])],
             'source_division_id' => ['nullable', 'integer', 'min:1', 'exists:divisis,id'],
             'reference' => ['nullable', 'string', 'max:120'],
@@ -202,7 +206,7 @@ class RentalIntegrationApiController extends Controller
             }
             if ($line['item_type'] === 'accessory') {
                 $mapping = RentalAccessoryMapping::where('integration_uuid', $line['integration_uuid'])
-                    ->where('remote_system', 'rental')
+                    ->where('remote_system', $data['requester_system'])
                     ->where('accessories_id', $line['remote_item_id'])
                     ->first();
 
@@ -300,7 +304,7 @@ class RentalIntegrationApiController extends Controller
                 $transfer = RentalIntegrationTransfer::create([
                     'transfer_uuid' => $data['transfer_uuid'],
                     'direction' => 'incoming',
-                    'requester_system' => 'rental',
+                    'requester_system' => $data['requester_system'],
                     'provider_system' => 'penjualan',
                     'status' => 'pending',
                     'source_division_id' => $sourceDivisionId,
