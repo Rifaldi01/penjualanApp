@@ -37,4 +37,8 @@ app.component('example-component', ExampleComponent);
  * scaffolding. Otherwise, you will need to add an element yourself.
  */
 
-app.mount('#app');
+const mountElement = document.getElementById('app');
+
+if (mountElement) {
+    app.mount(mountElement);
+}
