@@ -216,41 +216,50 @@ class RentalIntegrationController extends Controller
         return back()->with('success', 'Mapping Item dihapus.');
     }
 
-    public function create()
+    public function create(Request $request)
     {
+        $partners = IntegrationPartner::query()->where('is_active', true)
+            ->whereIn('system_code', ['rentaladhijasa', 'rentaldhyas', 'rentaldnd'])
+            ->orderBy('name')->get();
+        $selectedTarget = (string) old('target_system', $request->query('target_system', 'rentaladhijasa'));
         $catalog = ['accessories' => [], 'items' => []];
         $catalogError = null;
-        $connection = $this->rentalConnection();
-        $baseUrl = $connection['base_url'];
-        $secret = $connection['api_key'];
+        $connection = $this->rentalConnection($selectedTarget);
 
-        if ($baseUrl === '' || $secret === '') {
-            $catalogError = 'Konfigurasi URL RentalAdhijasa atau shared secret belum lengkap.';
+        if (!$partners->contains('system_code', $selectedTarget) && !($selectedTarget === 'rentaladhijasa' && $connection['base_url'] !== '')) {
+            $catalogError = 'Aplikasi tujuan belum terdaftar atau belum aktif pada konfigurasi Super Admin.';
+        } elseif ($connection['base_url'] === '' || $connection['api_key'] === '') {
+            $catalogError = 'URL API atau API Key aplikasi tujuan belum dikonfigurasi.';
         } else {
             try {
-                $response = Http::acceptJson()->withHeaders(['X-Integration-Key' => $secret])
-                    ->timeout(10)->get($baseUrl.'/api/integration/v1/catalog');
+                $response = Http::acceptJson()->withHeaders(['X-Integration-Key' => $connection['api_key']])
+                    ->timeout(15)->get($connection['base_url'].'/api/integration/v1/catalog');
                 if ($response->successful() && $response->json('system') === 'rental') {
                     $catalog['accessories'] = $response->json('accessories', []);
                     $catalog['items'] = $response->json('items', []);
-                    $partner = IntegrationPartner::where('system_code', 'rentaladhijasa')->where('is_active', true)->first();
+                    $partner = IntegrationPartner::where('system_code', $selectedTarget)->where('is_active', true)->first();
                     if ($partner && !$partner->allows('provide_accessories')) $catalog['accessories'] = [];
                     if ($partner && !$partner->allows('provide_items')) $catalog['items'] = [];
                 } else {
-                    $catalogError = 'Katalog RentalAdhijasa tidak dapat dimuat (HTTP '.$response->status().').';
+                    $catalogError = 'Katalog '.$selectedTarget.' tidak dapat dimuat (HTTP '.$response->status().').';
                 }
             } catch (\Throwable $exception) {
                 report($exception);
-                $catalogError = 'RentalAdhijasa tidak dapat dihubungi. Pastikan URL dan server integrasi aktif.';
+                $catalogError = 'Aplikasi tujuan tidak dapat dihubungi. Periksa URL dan API Key integrasi.';
             }
         }
 
-        return view('gudang.rental-integration.create', compact('catalog', 'catalogError'));
+        return view('gudang.rental-integration.create', compact('catalog', 'catalogError', 'partners', 'selectedTarget'));
     }
 
     public function store(Request $request)
     {
+        $allowedTargets = IntegrationPartner::query()->where('is_active', true)
+            ->whereIn('system_code', ['rentaladhijasa', 'rentaldhyas', 'rentaldnd'])->pluck('system_code')->all();
+        if (!in_array('rentaladhijasa', $allowedTargets, true) && config('services.rental_integration.rental_url')) $allowedTargets[] = 'rentaladhijasa';
+
         $data = $request->validate([
+            'target_system' => ['required', Rule::in($allowedTargets)],
             'reference' => ['nullable', 'string', 'max:120'],
             'notes' => ['nullable', 'string', 'max:2000'],
             'lines' => ['required', 'array', 'min:1', 'max:100'],
@@ -263,51 +272,45 @@ class RentalIntegrationController extends Controller
             'lines.*.quantity' => ['required', 'integer', 'min:1'],
         ]);
 
+        $targetSystem = $data['target_system'];
         $divisionId = (int) auth()->user()->divisi_id;
         $prepared = [];
         $serials = [];
-        $configuredPartner = IntegrationPartner::where('system_code', 'rentaladhijasa')->where('is_active', true)->first();
+        $configuredPartner = IntegrationPartner::where('system_code', $targetSystem)->where('is_active', true)->first();
         foreach ($data['lines'] as $index => $line) {
             if ($configuredPartner) {
                 $permission = $line['item_type'] === 'accessory' ? 'provide_accessories' : 'provide_items';
-                abort_unless($configuredPartner->allows($permission), 403, 'RentalAdhijasa belum diberi izin menyediakan jenis barang ini.');
+                abort_unless($configuredPartner->allows($permission), 403, 'Partner belum diberi izin menyediakan jenis barang ini.');
             }
             if ($line['item_type'] === 'accessory') {
-                $mapping = RentalAccessoryMapping::where('remote_system', 'rental')
+                $mapping = RentalAccessoryMapping::where('remote_system', $targetSystem)
                     ->where('integration_uuid', $line['integration_uuid'])
-                    ->where('remote_accessories_id', $line['remote_item_id'])
-                    ->first();
+                    ->where('remote_accessories_id', $line['remote_item_id'])->first();
                 $accessory = $mapping ? Accessories::whereKey($mapping->accessories_id)
                     ->where('divisi_id', $divisionId)->first() : null;
                 if (!$accessory) {
-                    return back()->withInput()->withErrors(['lines' => 'Mapping Accessories tidak valid pada baris '.($index + 1).'.']);
+                    return back()->withInput()->withErrors(['lines' => 'Mapping Accessories '.$targetSystem.' tidak valid pada baris '.($index + 1).'.']);
                 }
                 $line['accessories_id'] = $accessory->id;
                 $line['item_id'] = null;
             } else {
-                if (empty($line['serial_number']) || (int) $line['quantity'] !== 1
-                    || in_array($line['serial_number'], $serials, true)) {
+                if (empty($line['serial_number']) || (int) $line['quantity'] !== 1 || in_array($line['serial_number'], $serials, true)) {
                     return back()->withInput()->withErrors(['lines' => 'Nomor seri Item wajib unik dan quantity harus satu.']);
                 }
                 $serials[] = $line['serial_number'];
-                // Item berasal dari RentalAdhijasa. ID lokal PenjualanApp belum ada
-                // sampai barang diterima, sehingga identitas transfer menggunakan nomor seri.
                 $line['item_id'] = null;
                 $line['accessories_id'] = null;
                 $line['integration_uuid'] = null;
-                $line['metadata'] = [
-                    'category_name' => $line['category_name'] ?? null,
-                ];
+                $line['metadata'] = ['category_name' => $line['category_name'] ?? null];
             }
             $prepared[] = $line;
         }
 
-        $transfer = DB::transaction(function () use ($data, $prepared, $divisionId) {
+        $transfer = DB::transaction(function () use ($data, $prepared, $divisionId, $targetSystem) {
             $transfer = RentalIntegrationTransfer::create([
-                // transfer_uuid dibuat otomatis oleh model dengan format REQ- + 16 karakter hex.
                 'direction' => 'outgoing',
                 'requester_system' => 'penjualan',
-                'provider_system' => 'rental',
+                'provider_system' => $targetSystem,
                 'status' => 'pending',
                 'reference' => $data['reference'] ?? null,
                 'notes' => $data['notes'] ?? null,
@@ -315,7 +318,6 @@ class RentalIntegrationController extends Controller
                 'destination_division_id' => $divisionId,
                 'requested_by' => auth()->id(),
             ]);
-
             foreach ($prepared as $line) {
                 $transfer->lines()->create([
                     'item_type' => $line['item_type'],
@@ -333,8 +335,8 @@ class RentalIntegrationController extends Controller
         });
 
         $this->sendTransferRequest($transfer);
-        return redirect()->route('gudang.rental-integration.index')
-            ->with('success', 'Permintaan transfer tersimpan. Status sinkronisasi dapat dilihat pada daftar transfer.');
+        return redirect()->route('gudang.rental-integration.outgoing')
+            ->with('success', 'Permintaan transfer tersimpan. Periksa status sinkronisasi ke '.$targetSystem.'.');
     }
 
     public function retrySync(RentalIntegrationTransfer $transfer)
@@ -349,7 +351,6 @@ class RentalIntegrationController extends Controller
         } else {
             abort(409, 'Tidak ada sinkronisasi yang perlu diulang.');
         }
-
         return back()->with('success', 'Percobaan sinkronisasi ulang selesai. Periksa status dan pesan sinkronisasi.');
     }
 
@@ -557,20 +558,18 @@ class RentalIntegrationController extends Controller
 
     private function sendTransferRequest(RentalIntegrationTransfer $transfer): void
     {
-        $connection = $this->rentalConnection();
-        $baseUrl = $connection['base_url'];
-        $secret = $connection['api_key'];
-        if ($baseUrl === '' || $secret === '') {
-            $this->mergeMetadata($transfer, ['sync_error' => 'ADHIJASA_RENTAL_URL atau STOCK_INTEGRATION_SHARED_SECRET belum diatur.']);
+        $connection = $this->rentalConnection($transfer->provider_system);
+        if ($connection['base_url'] === '' || $connection['api_key'] === '') {
+            $this->mergeMetadata($transfer, ['sync_error' => 'URL API atau API Key partner '.$transfer->provider_system.' belum dikonfigurasi.']);
             return;
         }
 
         try {
-            $response = Http::acceptJson()->withHeaders(['X-Integration-Key' => $secret])->timeout(20)
-                ->post($baseUrl.'/api/integration/v1/transfers', [
+            $response = Http::acceptJson()->withHeaders(['X-Integration-Key' => $connection['api_key']])->timeout(20)
+                ->post($connection['base_url'].'/api/integration/v1/transfers', [
                     'transfer_uuid' => $transfer->transfer_uuid,
                     'requester_system' => 'penjualan',
-                    'provider_system' => 'rental',
+                    'provider_system' => $transfer->provider_system,
                     'reference' => $transfer->reference,
                     'notes' => $transfer->notes,
                     'lines' => $transfer->lines->map(fn ($line) => [
@@ -579,6 +578,7 @@ class RentalIntegrationController extends Controller
                         'integration_uuid' => $line->integration_uuid,
                         'name' => $line->name,
                         'serial_number' => $line->serial_number,
+                        'category_name' => data_get($line->metadata, 'category_name'),
                         'quantity' => $line->quantity,
                     ])->values()->all(),
                 ]);
@@ -587,27 +587,27 @@ class RentalIntegrationController extends Controller
                 $this->mergeMetadata($transfer, ['sync_error' => 'HTTP '.$response->status().': '.substr($response->body(), 0, 500)]);
                 return;
             }
-
             $this->mergeMetadata($transfer, ['last_sync' => now()->toISOString(), 'sync_error' => null]);
         } catch (\Throwable $exception) {
             report($exception);
-            $this->mergeMetadata($transfer, ['sync_error' => 'PenjualanApp tidak dapat menghubungi RentalAdhijasa.']);
+            $this->mergeMetadata($transfer, ['sync_error' => 'Aplikasi tujuan '.$transfer->provider_system.' tidak dapat dihubungi.']);
         }
     }
 
     private function syncRentalStatus(RentalIntegrationTransfer $transfer, string $status): void
     {
-        $connection = $this->rentalConnection();
-        $baseUrl = $connection['base_url'];
-        $secret = $connection['api_key'];
-        if ($baseUrl === '' || $secret === '') {
-            $this->mergeMetadata($transfer, ['status_sync_error' => 'Konfigurasi URL atau shared secret belum lengkap.']);
+        $remoteSystem = $transfer->direction === 'outgoing'
+            ? (string) $transfer->provider_system
+            : (string) $transfer->requester_system;
+        $connection = $this->rentalConnection($remoteSystem);
+        if ($connection['base_url'] === '' || $connection['api_key'] === '') {
+            $this->mergeMetadata($transfer, ['status_sync_error' => 'URL API atau API Key partner '.$remoteSystem.' belum dikonfigurasi.']);
             return;
         }
 
         try {
-            $response = Http::acceptJson()->withHeaders(['X-Integration-Key' => $secret])->timeout(20)
-                ->patch($baseUrl.'/api/integration/v1/transfers/'.$transfer->transfer_uuid.'/status', ['status' => $status]);
+            $response = Http::acceptJson()->withHeaders(['X-Integration-Key' => $connection['api_key']])->timeout(20)
+                ->patch($connection['base_url'].'/api/integration/v1/transfers/'.$transfer->transfer_uuid.'/status', ['status' => $status]);
             if (!$response->successful()) {
                 $this->mergeMetadata($transfer, ['status_sync_error' => 'HTTP '.$response->status().': '.substr($response->body(), 0, 500)]);
             } else {
@@ -615,29 +615,26 @@ class RentalIntegrationController extends Controller
             }
         } catch (\Throwable $exception) {
             report($exception);
-            $this->mergeMetadata($transfer, ['status_sync_error' => 'Status belum tersinkron ke RentalAdhijasa.']);
+            $this->mergeMetadata($transfer, ['status_sync_error' => 'Status belum tersinkron ke partner '.$remoteSystem.'.']);
         }
     }
 
-    private function rentalConnection(): array
+    private function rentalConnection(string $systemCode = 'rentaladhijasa'): array
     {
-        $partner = IntegrationPartner::query()
-            ->where('system_code', 'rentaladhijasa')
-            ->where('is_active', true)
-            ->first();
-
+        $partner = IntegrationPartner::query()->where('system_code', $systemCode)->where('is_active', true)->first();
         if ($partner) {
             return [
                 'base_url' => rtrim((string) $partner->base_url, '/'),
                 'api_key' => (string) $partner->remote_api_key,
             ];
         }
-
-        // Compatibility during migration from the previous .env configuration.
-        return [
-            'base_url' => rtrim((string) config('services.rental_integration.rental_url'), '/'),
-            'api_key' => (string) config('services.rental_integration.shared_secret'),
-        ];
+        if ($systemCode === 'rentaladhijasa') {
+            return [
+                'base_url' => rtrim((string) config('services.rental_integration.rental_url'), '/'),
+                'api_key' => (string) config('services.rental_integration.shared_secret'),
+            ];
+        }
+        return ['base_url' => '', 'api_key' => ''];
     }
 
     private function mergeMetadata(RentalIntegrationTransfer $transfer, array $values): void
