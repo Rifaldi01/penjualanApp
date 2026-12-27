@@ -54,12 +54,12 @@ jobs:
         run: |
           printf "APP_NAME=PenjualanApp\nAPP_ENV=testing\nAPP_KEY=\nAPP_DEBUG=true\nAPP_URL=http://localhost\n" > .env
           php artisan key:generate --force
-      - name: Run migrations
-        run: php artisan migrate --force
       - name: Validate routes and Blade views
         run: |
           php artisan route:list --except-vendor
           php artisan view:cache
+      - name: Run migrations
+        run: php artisan migrate --force
       - name: Run automated tests
         run: php artisan test
       - name: PHP syntax check
