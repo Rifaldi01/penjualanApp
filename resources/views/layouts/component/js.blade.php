@@ -657,6 +657,7 @@
         $(root).find('select').addBack('select').filter(function () {
             return !this.classList.contains('select2-hidden-accessible')
                 && !this.closest('.dataTables_length')
+                && !this.closest('.swal2-container')
                 && !this.matches('[data-no-select2], .no-select2');
         }).each(function () {
             var $select = $(this);
