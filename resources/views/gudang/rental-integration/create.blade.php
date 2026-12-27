@@ -44,7 +44,7 @@
             </div></div>
         </div>
         <button type="button" id="add-line" class="btn btn-outline-primary" {{ $catalogError ? 'disabled' : '' }}>Tambah Barang</button>
-        <div class="text-end mt-4"><button class="btn btn-primary" {{ $catalogError ? 'disabled' : '' }}>Kirim Permintaan ke Rental</button></div>
+        <div class="text-end mt-4"><button class="btn btn-primary" {{ $catalogError ? 'disabled' : '' }}>Kirim Permintaan ke {{ $partners->firstWhere('system_code', $selectedTarget)?->name ?? $selectedTarget }}</button></div>
     </form>
 </div>
 @endsection
