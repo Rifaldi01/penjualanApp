@@ -27,7 +27,7 @@ class RentalIntegrationController extends Controller
                 $query->where('source_division_id', $divisionId)
                     ->orWhere('destination_division_id', $divisionId);
             })
-            ->latest()->paginate(20);
+            ->latest()->get();
         return view('gudang.rental-integration.index', compact('transfers'));
     }
 
