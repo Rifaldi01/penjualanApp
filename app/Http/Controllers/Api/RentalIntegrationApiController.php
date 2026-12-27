@@ -110,7 +110,7 @@ class RentalIntegrationApiController extends Controller
         ], 200);
     }
 
-    public function catalog(): JsonResponse
+    public function catalog(Request $request): JsonResponse
     {
         $accessories = RentalAccessoryMapping::with('accessory')
             ->where('remote_system', 'rental')
@@ -144,6 +144,16 @@ class RentalIntegrationApiController extends Controller
                 'quantity' => 1,
             ])->values();
 
+        $partner = $request->attributes->get('integration_partner');
+        if ($partner) {
+            if (!$partner->allows('provide_accessories')) {
+                $accessories = collect();
+            }
+            if (!$partner->allows('provide_items')) {
+                $items = collect();
+            }
+        }
+
         return response()->json([
             'system' => 'penjualan',
             'generated_at' => now()->toISOString(),
@@ -176,7 +186,12 @@ class RentalIntegrationApiController extends Controller
 
         $mapped = [];
         $divisionIds = [];
+        $partner = $request->attributes->get('integration_partner');
         foreach ($data['lines'] as $index => $line) {
+            if ($partner) {
+                $permission = $line['item_type'] === 'accessory' ? 'request_accessories' : 'request_items';
+                abort_unless($partner->allows($permission), 403, 'Aplikasi tidak memiliki izin meminta jenis barang ini.');
+            }
             if ($line['item_type'] === 'accessory') {
                 $mapping = RentalAccessoryMapping::where('integration_uuid', $line['integration_uuid'])
                     ->where('remote_system', 'rental')
