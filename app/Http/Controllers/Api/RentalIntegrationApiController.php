@@ -30,6 +30,11 @@ class RentalIntegrationApiController extends Controller
             'serial_number' => ['nullable', 'string', 'max:120'],
         ]);
 
+        if ($partner) {
+            $permission = $data['item_type'] === 'accessory' ? 'request_accessories' : 'request_items';
+            abort_unless($partner->allows($permission), 403, 'Partner tidak memiliki izin membuat mapping untuk jenis barang ini.');
+        }
+
         if ($data['item_type'] === 'accessory') {
             abort_unless(Accessories::whereKey($data['local_item_id'])->exists(), 422, 'Accessories PenjualanApp tidak ditemukan.');
             abort_if(RentalItemMapping::where('integration_uuid', $data['integration_uuid'])->exists(), 409, 'UUID sudah dipakai oleh mapping Item.');
