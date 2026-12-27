@@ -171,21 +171,20 @@ class RentalIntegrationStockTest extends TestCase
     {
         [$user, $divisionId] = $this->makeWarehouseUser();
         $stock = $this->makeStock($divisionId, 0, true);
-        $transfer = $this->makeTransfer($divisionId, 'outgoing', 'return_requested', $stock);
+        $transfer = $this->makeTransfer($divisionId, 'incoming', 'return_requested', $stock);
         config(['services.rental_integration.shared_secret' => 'test-secret']);
 
-        $payload = ['status' => 'return_accepted'];
-        $this->withHeader('X-Integration-Key', 'test-secret')
-            ->patchJson('/api/integration/v1/transfers/'.$transfer->transfer_uuid.'/status', $payload)
-            ->assertOk();
+        $this->actingAs($user, 'web')
+            ->patch('/gudang/integrasi-rental/'.$transfer->id.'/confirm-return')
+            ->assertStatus(302);
 
         $this->assertDatabaseHas('accessories', ['id' => $stock[0], 'stok' => 3]);
         $this->assertDatabaseHas('items', ['id' => $stock[1], 'is_external' => 0]);
         $this->assertDatabaseHas('item_ins', ['id' => $stock[2], 'is_external' => 0]);
 
-        $this->withHeader('X-Integration-Key', 'test-secret')
-            ->patchJson('/api/integration/v1/transfers/'.$transfer->transfer_uuid.'/status', $payload)
-            ->assertOk();
+        $this->actingAs($user, 'web')
+            ->patch('/gudang/integrasi-rental/'.$transfer->id.'/confirm-return')
+            ->assertStatus(409);
 
         $this->assertDatabaseHas('accessories', ['id' => $stock[0], 'stok' => 3]);
     }
