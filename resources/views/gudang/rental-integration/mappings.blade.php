@@ -86,7 +86,7 @@
                 </div>
                 <div class="card-body p-0">
                     <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0">
+                        <table id="savedAccessoryMappings" class="table table-hover align-middle mb-0">
                             <thead><tr><th class="ps-3">Accessories PenjualanApp</th><th>Accessories RentalAdhijasa</th><th>UUID Integrasi</th><th class="text-end pe-3">Aksi</th></tr></thead>
                             <tbody>
                             @forelse($accessoryMappings as $mapping)
@@ -169,6 +169,34 @@ document.addEventListener('DOMContentLoaded', function () {
             output.textContent = 'Belum ditemukan pasangan yang cukup mirip. Silakan pilih secara manual.';
         }
     });
+});
+</script>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    if (window.jQuery && window.jQuery.fn && window.jQuery.fn.DataTable) {
+        const table = window.jQuery('#savedAccessoryMappings');
+        if (table.length && !window.jQuery.fn.DataTable.isDataTable(table[0])) {
+            table.DataTable({
+                pageLength: 10,
+                lengthMenu: [[10, 25, 50, 100, -1], [10, 25, 50, 100, 'Semua']],
+                ordering: true,
+                searching: true,
+                responsive: true,
+                autoWidth: false,
+                language: {
+                    search: 'Cari:',
+                    lengthMenu: 'Tampilkan _MENU_ data',
+                    info: 'Menampilkan _START_–_END_ dari _TOTAL_ mapping',
+                    infoEmpty: 'Belum ada mapping',
+                    zeroRecords: 'Mapping tidak ditemukan',
+                    emptyTable: 'Belum ada mapping tersimpan',
+                    paginate: { first: 'Awal', last: 'Akhir', next: 'Berikutnya', previous: 'Sebelumnya' }
+                },
+                columnDefs: [{ targets: -1, orderable: false, searchable: false }]
+            });
+        }
+    }
 });
 </script>
 @endsection
