@@ -40,6 +40,10 @@ return new class extends Migration
                     'updated_at' => now(),
                 ]);
         }
+        DB::table('rental_accessory_mappings')->where('remote_system', 'rentalapp')->update(['remote_system' => 'rentaldnd', 'updated_at' => now()]);
+        DB::table('rental_item_mappings')->where('remote_system', 'rentalapp')->update(['remote_system' => 'rentaldnd', 'updated_at' => now()]);
+        DB::table('rental_integration_transfers')->where('requester_system', 'rentalapp')->update(['requester_system' => 'rentaldnd', 'updated_at' => now()]);
+        DB::table('rental_integration_transfers')->where('provider_system', 'rentalapp')->update(['provider_system' => 'rentaldnd', 'updated_at' => now()]);
     }
 
     public function down(): void
