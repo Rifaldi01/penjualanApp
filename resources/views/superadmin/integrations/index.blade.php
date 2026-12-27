@@ -7,7 +7,7 @@
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
     <div>
         <h3 class="mb-1">Integrasi Antar Aplikasi</h3>
-        <p class="text-muted mb-0">Kelola koneksi API PenjualanApp dengan RentalAdhijasa, RentalDhyas, dan RentalApp.</p>
+        <p class="text-muted mb-0">Kelola koneksi API PenjualanApp dengan RentalAdhijasa, RentalDhyas, dan RentalDnd.</p>
     </div>
 </div>
 
