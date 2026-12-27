@@ -34,9 +34,31 @@ class RentalIntegrationController extends Controller
 
     public function mappings()
     {
+        $remoteAccessories = [];
+        $catalogError = null;
+        $connection = $this->rentalConnection();
+
+        if ($connection['base_url'] === '' || $connection['api_key'] === '') {
+            $catalogError = 'Konfigurasi koneksi RentalAdhijasa belum lengkap.';
+        } else {
+            try {
+                $response = Http::acceptJson()->withHeaders(['X-Integration-Key' => $connection['api_key']])
+                    ->timeout(15)->get($connection['base_url'].'/api/integration/v1/catalog');
+                if ($response->successful() && $response->json('system') === 'rental') {
+                    $remoteAccessories = $response->json('mapping_accessories', []);
+                } else {
+                    $catalogError = 'Katalog RentalAdhijasa gagal dimuat (HTTP '.$response->status().').';
+                }
+            } catch (\\Throwable $exception) {
+                report($exception);
+                $catalogError = 'RentalAdhijasa tidak dapat dihubungi. Periksa koneksi API.';
+            }
+        }
+
         return view('gudang.rental-integration.mappings', [
             'accessories' => Accessories::where('divisi_id', auth()->user()->divisi_id)->orderBy('name')->get(),
-            'items' => Item::where('divisi_id', auth()->user()->divisi_id)->orderBy('name')->get(),
+            'remoteAccessories' => $remoteAccessories,
+            'catalogError' => $catalogError,
             'accessoryMappings' => RentalAccessoryMapping::with('accessory')->whereHas('accessory', function ($query) {
                 $query->where('divisi_id', auth()->user()->divisi_id);
             })->where('remote_system', 'rental')->latest()->get(),
