@@ -237,14 +237,14 @@ class RentalIntegrationController extends Controller
                     return back()->withInput()->withErrors(['lines' => 'Nomor seri Item wajib unik dan quantity harus satu.']);
                 }
                 $serials[] = $line['serial_number'];
-                $item = Item::where('no_seri', $line['serial_number'])
-                    ->where('divisi_id', $divisionId)->first();
-                if (!$item) {
-                    return back()->withInput()->withErrors(['lines' => 'Item dengan nomor seri '.$line['serial_number'].' belum terdaftar di PenjualanApp.']);
-                }
-                $line['item_id'] = $item->id;
+                // Item berasal dari RentalAdhijasa. ID lokal PenjualanApp belum ada
+                // sampai barang diterima, sehingga identitas transfer menggunakan nomor seri.
+                $line['item_id'] = null;
                 $line['accessories_id'] = null;
                 $line['integration_uuid'] = null;
+                $line['metadata'] = [
+                    'category_name' => $line['category_name'] ?? null,
+                ];
             }
             $prepared[] = $line;
         }
@@ -273,6 +273,7 @@ class RentalIntegrationController extends Controller
                     'name' => $line['name'],
                     'serial_number' => $line['serial_number'] ?? null,
                     'quantity' => $line['quantity'],
+                    'metadata' => $line['metadata'] ?? null,
                 ]);
             }
             return $transfer->load('lines');
@@ -367,10 +368,36 @@ class RentalIntegrationController extends Controller
                     $accessory = Accessories::whereKey($line->accessories_id)->lockForUpdate()->firstOrFail();
                     $accessory->increment('stok', (int) $line->quantity);
                 } else {
-                    $item = Item::whereKey($line->item_id)->lockForUpdate()->firstOrFail();
+                    $item = Item::where('no_seri', $line->serial_number)->lockForUpdate()->first();
+
+                    if (!$item) {
+                        $categoryName = trim((string) data_get($line->metadata, 'category_name'));
+                        if ($categoryName === '') {
+                            $categoryName = 'Item Integrasi';
+                        }
+
+                        $category = ItemCategory::firstOrCreate(['name' => $categoryName]);
+
+                        $item = Item::create([
+                            'itemcategory_id' => $category->id,
+                            'divisi_id' => $locked->destination_division_id,
+                            'name' => $line->name,
+                            'price' => 0,
+                            'capital_price' => 0,
+                            'no_seri' => $line->serial_number,
+                            'status' => 0,
+                            'is_external' => false,
+                        ]);
+                    } else {
+                        $item->update([
+                            'divisi_id' => $locked->destination_division_id,
+                            'is_external' => false,
+                        ]);
+                    }
+
                     $itemIn = ItemIn::where('no_seri', $line->serial_number)->lockForUpdate()->first();
                     if (!$itemIn) {
-                        $itemIn = ItemIn::create([
+                        ItemIn::create([
                             'itemcategory_id' => $item->itemcategory_id,
                             'divisi_id' => $locked->destination_division_id,
                             'name' => $item->name,
@@ -378,9 +405,13 @@ class RentalIntegrationController extends Controller
                             'is_external' => false,
                         ]);
                     } else {
-                        $itemIn->update(['divisi_id' => $locked->destination_division_id, 'is_external' => false]);
+                        $itemIn->update([
+                            'divisi_id' => $locked->destination_division_id,
+                            'is_external' => false,
+                        ]);
                     }
-                    $item->update(['divisi_id' => $locked->destination_division_id, 'is_external' => false]);
+
+                    $line->update(['item_id' => $item->id]);
                 }
             }
 
