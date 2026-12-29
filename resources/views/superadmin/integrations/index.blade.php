@@ -68,6 +68,11 @@
         <div class="card border-0 shadow-sm">
             <div class="card-body">
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+
+
+                    <div><h5 class="mb-1">{{ $partner->name }}</h5><small class="text-muted">{{ $partner->system_code }}</small></div>
+                    <span class="badge {{ $partner->is_active ? 'bg-success' : 'bg-secondary' }}">{{ $partner->is_active ? 'Aktif' : 'Nonaktif' }}</span>
+                </div>
                 <div class="row g-3 mb-3">
                     <div class="col-lg-6">
                         <label class="form-label fw-semibold">API Key PenjualanApp (untuk aplikasi partner)</label>
@@ -95,10 +100,6 @@
                         @endif
                         <small class="text-muted">Key terenkripsi dan digunakan PenjualanApp untuk mengakses API aplikasi partner.</small>
                     </div>
-                </div>
-
-                    <div><h5 class="mb-1">{{ $partner->name }}</h5><small class="text-muted">{{ $partner->system_code }}</small></div>
-                    <span class="badge {{ $partner->is_active ? 'bg-success' : 'bg-secondary' }}">{{ $partner->is_active ? 'Aktif' : 'Nonaktif' }}</span>
                 </div>
                 <form method="POST" action="{{ route('superadmin.integrations.update', $partner) }}" class="row g-3">
                     @csrf @method('PUT')
