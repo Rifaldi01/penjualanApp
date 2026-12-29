@@ -15,8 +15,8 @@
 @if(session('error')) <div class="alert alert-danger">{{ session('error') }}</div> @endif
 @if(session('new_integration_key'))
     <div class="alert alert-warning">
-        <strong>API Key PenjualanApp — salin sekarang.</strong>
-        <p class="mb-2 small">Berikan key ini kepada administrator aplikasi tujuan untuk mengautentikasi permintaan ke PenjualanApp. Key hanya ditampilkan sekali.</p>
+        <strong>API Key PenjualanApp baru berhasil dibuat.</strong>
+        <p class="mb-2 small">Berikan key ini kepada administrator aplikasi tujuan untuk mengautentikasi permintaan ke PenjualanApp. Key tersimpan terenkripsi dan tetap dapat dilihat pada kartu aplikasi di bawah.</p>
         <div class="input-group">
             <input id="newIntegrationKey" class="form-control font-monospace" readonly value="{{ session('new_integration_key') }}">
             <button class="btn btn-outline-dark" type="button" onclick="navigator.clipboard.writeText(document.getElementById('newIntegrationKey').value)">Salin</button>
