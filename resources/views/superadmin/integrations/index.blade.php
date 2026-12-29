@@ -68,6 +68,35 @@
         <div class="card border-0 shadow-sm">
             <div class="card-body">
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div class="row g-3 mb-3">
+                    <div class="col-lg-6">
+                        <label class="form-label fw-semibold">API Key PenjualanApp (untuk aplikasi partner)</label>
+                        @if(filled($partner->api_key))
+                            <div class="input-group">
+                                <input id="localIntegrationKey{{ $partner->id }}" type="password" class="form-control font-monospace" value="{{ $partner->api_key }}" readonly autocomplete="off">
+                                <button class="btn btn-outline-secondary" type="button" data-toggle-secret="localIntegrationKey{{ $partner->id }}">Lihat</button>
+                                <button class="btn btn-outline-primary" type="button" data-copy-secret="localIntegrationKey{{ $partner->id }}">Salin</button>
+                            </div>
+                        @else
+                            <div class="alert alert-warning py-2 mb-0 small">API Key belum tersimpan. Gunakan tombol Buat ulang API Key untuk menerbitkan key yang dapat dilihat kembali.</div>
+                        @endif
+                        <small class="text-muted">Key ini diterbitkan oleh PenjualanApp dan dipakai aplikasi partner untuk mengakses API PenjualanApp.</small>
+                    </div>
+                    <div class="col-lg-6">
+                        <label class="form-label fw-semibold">API Key aplikasi partner (untuk koneksi keluar)</label>
+                        @if(filled($partner->remote_api_key))
+                            <div class="input-group">
+                                <input id="remoteIntegrationKey{{ $partner->id }}" type="password" class="form-control font-monospace" value="{{ $partner->remote_api_key }}" readonly autocomplete="off">
+                                <button class="btn btn-outline-secondary" type="button" data-toggle-secret="remoteIntegrationKey{{ $partner->id }}">Lihat</button>
+                                <button class="btn btn-outline-primary" type="button" data-copy-secret="remoteIntegrationKey{{ $partner->id }}">Salin</button>
+                            </div>
+                        @else
+                            <div class="alert alert-warning py-2 mb-0 small">API Key aplikasi partner belum diatur.</div>
+                        @endif
+                        <small class="text-muted">Key terenkripsi dan digunakan PenjualanApp untuk mengakses API aplikasi partner.</small>
+                    </div>
+                </div>
+
                     <div><h5 class="mb-1">{{ $partner->name }}</h5><small class="text-muted">{{ $partner->system_code }}</small></div>
                     <span class="badge {{ $partner->is_active ? 'bg-success' : 'bg-secondary' }}">{{ $partner->is_active ? 'Aktif' : 'Nonaktif' }}</span>
                 </div>
@@ -112,4 +141,33 @@
     <div class="col-12"><div class="card border-0"><div class="card-body text-center text-muted py-5">Belum ada aplikasi eksternal yang didaftarkan.</div></div></div>
 @endforelse
 </div>
+<script>
+document.addEventListener('click', async function (event) {
+    const toggle = event.target.closest('[data-toggle-secret]');
+    if (toggle) {
+        const input = document.getElementById(toggle.dataset.toggleSecret);
+        if (input) {
+            input.type = input.type === 'password' ? 'text' : 'password';
+            toggle.textContent = input.type === 'password' ? 'Lihat' : 'Sembunyikan';
+        }
+    }
+    const copy = event.target.closest('[data-copy-secret]');
+    if (copy) {
+        const input = document.getElementById(copy.dataset.copySecret);
+        if (!input) return;
+        try {
+            await navigator.clipboard.writeText(input.value);
+            const label = copy.textContent;
+            copy.textContent = 'Tersalin';
+            setTimeout(() => copy.textContent = label, 1500);
+        } catch (error) {
+            input.type = 'text';
+            input.select();
+            document.execCommand('copy');
+            input.type = 'password';
+            copy.textContent = 'Tersalin';
+        }
+    }
+});
+</script>
 @endsection
