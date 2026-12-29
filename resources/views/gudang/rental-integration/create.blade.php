@@ -8,7 +8,7 @@
     <form method="POST" action="{{ route('gudang.rental-integration.store') }}">@csrf
         <div class="card mb-3"><div class="card-body">
             <div class="mb-3"><label class="form-label">Aplikasi Tujuan</label>
-                <select name="target_system" id="target-system" class="form-select" required>
+                <select name="target_system" id="target-system" class="form-select" required onchange="window.location.href='{{ route('gudang.rental-integration.create') }}?target_system='+encodeURIComponent(this.value)">
                     @foreach($partners as $partner)
                         <option value="{{ $partner->system_code }}" {{ $selectedTarget === $partner->system_code ? 'selected' : '' }}>{{ $partner->name }}</option>
                     @endforeach
