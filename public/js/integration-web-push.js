@@ -32,7 +32,13 @@
             });
         }
 
-        const csrf = document.querySelector('meta[name="csrf-token"]')?.content;
+        const csrf = button.dataset.pushCsrfToken
+            || document.querySelector('meta[name="csrf-token"]')?.content;
+
+        if (!csrf) {
+            throw new Error('CSRF token tidak ditemukan. Muat ulang halaman dan coba lagi.');
+        }
+
         const response = await fetch(subscribeUrl, {
             method: 'POST',
             credentials: 'same-origin',
@@ -40,7 +46,7 @@
                 'Content-Type': 'application/json',
                 'Accept': 'application/json',
                 'X-Requested-With': 'XMLHttpRequest',
-                ...(csrf ? { 'X-CSRF-TOKEN': csrf } : {})
+                'X-CSRF-TOKEN': csrf
             },
             body: JSON.stringify(subscription)
         });
@@ -52,8 +58,32 @@
 
         button.textContent = 'Notifikasi desktop aktif';
         button.disabled = true;
+        button.dataset.pushReady = 'true';
         return true;
     }
+
+    // Jika izin sudah pernah diberikan, pulihkan/daftarkan subscription otomatis
+    // setiap kali halaman aplikasi dibuka. Tidak memunculkan prompt izin baru.
+    document.addEventListener('DOMContentLoaded', async function () {
+        const button = document.querySelector('[data-enable-desktop-notifications]');
+        if (!button || !('Notification' in window)) return;
+
+        if (Notification.permission === 'granted') {
+            try {
+                await enableIntegrationPushNotifications(button);
+            } catch (error) {
+                console.error('Pemulihan otomatis Web Push gagal:', error);
+                button.textContent = 'Notifikasi perlu diaktifkan ulang';
+                button.disabled = false;
+                button.title = error.message || 'Periksa koneksi dan konfigurasi notifikasi.';
+            }
+        } else if (Notification.permission === 'denied') {
+            button.textContent = 'Notifikasi diblokir browser';
+            button.disabled = true;
+        } else {
+            button.textContent = 'Aktifkan notifikasi desktop';
+        }
+    });
 
     window.enableIntegrationPushNotifications = enableIntegrationPushNotifications;
 })();
