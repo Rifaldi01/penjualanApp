@@ -9,6 +9,7 @@ class IntegrationPartner extends Model
     protected $guarded = [];
 
     protected $casts = [
+        'api_key' => 'encrypted',
         'remote_api_key' => 'encrypted',
         'permissions' => 'array',
         'is_active' => 'boolean',
