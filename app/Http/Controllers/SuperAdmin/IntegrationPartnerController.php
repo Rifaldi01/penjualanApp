@@ -43,6 +43,7 @@ class IntegrationPartnerController extends Controller
             'system_code' => $data['system_code'],
             'name' => self::SYSTEMS[$data['system_code']],
             'base_url' => isset($data['base_url']) ? rtrim($data['base_url'], '/') : null,
+            'api_key' => $plainKey,
             'api_key_hash' => hash('sha256', $plainKey),
             'remote_api_key' => $data['remote_api_key'] ?? null,
             'is_active' => (bool) ($data['is_active'] ?? false),
@@ -51,7 +52,7 @@ class IntegrationPartnerController extends Controller
 
         return redirect()->route('superadmin.integrations.index')
             ->with('new_integration_key', $plainKey)
-            ->with('success', $partner->name . ' berhasil didaftarkan. Simpan API Key PenjualanApp karena hanya ditampilkan sekali.');
+            ->with('success', $partner->name . ' berhasil didaftarkan. API Key PenjualanApp tersimpan terenkripsi dan dapat dilihat kembali di halaman ini.');
     }
 
     public function update(Request $request, IntegrationPartner $integration)
@@ -82,10 +83,13 @@ class IntegrationPartnerController extends Controller
     public function regenerateKey(IntegrationPartner $integration)
     {
         $plainKey = 'pen_' . Str::random(64);
-        $integration->update(['api_key_hash' => hash('sha256', $plainKey)]);
+        $integration->update([
+            'api_key' => $plainKey,
+            'api_key_hash' => hash('sha256', $plainKey),
+        ]);
 
         return back()->with('new_integration_key', $plainKey)
-            ->with('success', 'API Key PenjualanApp baru berhasil dibuat. Key lama langsung tidak berlaku.');
+            ->with('success', 'API Key PenjualanApp baru berhasil dibuat dan tersimpan terenkripsi. Key lama langsung tidak berlaku.');
     }
 
     public function testConnection(IntegrationPartner $integration)
