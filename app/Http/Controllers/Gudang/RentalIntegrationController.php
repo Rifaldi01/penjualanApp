@@ -212,7 +212,7 @@ class RentalIntegrationController extends Controller
         if (!$partners->contains('system_code', 'rentaladhijasa') && config('services.rental_integration.rental_url')) {
             $partners->push(new IntegrationPartner(['system_code' => 'rentaladhijasa', 'name' => 'RentalAdhijasa']));
         }
-        $selectedTarget = (string) old('target_system', $request->query('target_system', 'rentaladhijasa'));
+        $selectedTarget = (string) $request->query('target_system', old('target_system', 'rentaladhijasa'));
         $catalog = ['accessories' => [], 'items' => []];
         $catalogError = null;
         $connection = $this->rentalConnection($selectedTarget);
