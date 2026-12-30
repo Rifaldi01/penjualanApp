@@ -13,12 +13,27 @@ class CentralIntegrationConfigurationController extends Controller
         $partner = $request->attributes->get('integration_partner');
         abort_unless($partner, 403, 'Central configuration requires a registered application identity.');
 
+        $connections = \App\Models\IntegrationHubConnection::query()
+            ->where('source_system', $partner->system_code)
+            ->orderBy('target_system')
+            ->get()
+            ->map(fn ($connection) => [
+                'target_system' => $connection->target_system,
+                'base_url' => $connection->target_base_url,
+                'api_key' => $connection->is_active ? $connection->target_api_key : null,
+                'active' => (bool) $connection->is_active,
+                'config_version' => (int) $connection->config_version,
+                'permissions' => $connection->permissions ?? [],
+                'updated_at' => $connection->last_updated_by_hub_at?->toISOString(),
+            ])->values();
+
         return response()->json([
             'hub' => 'penjualan',
             'system_code' => $partner->system_code,
             'active' => (bool) $partner->is_active,
             'config_version' => (int) $partner->central_config_version,
             'permissions' => $partner->permissions ?? [],
+            'connections' => $connections,
             'published_at' => $partner->last_config_published_at?->toISOString(),
             'server_time' => now()->toISOString(),
         ]);
