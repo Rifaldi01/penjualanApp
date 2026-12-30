@@ -85,6 +85,7 @@ class IntegrationHubConnectionController extends Controller
 
         if (!$connection) {
             $source = $request->input('source_system');
+            $target = $request->input('target_system');
             $rules['source_system'] = ['required', 'string', Rule::in(array_keys(self::SYSTEMS))];
             $rules['target_system'] = [
                 'required',
@@ -94,6 +95,13 @@ class IntegrationHubConnectionController extends Controller
                 Rule::unique('integration_hub_connections', 'target_system')
                     ->where(fn ($query) => $query->where('source_system', $source)),
             ];
+
+            if ($source !== 'penjualan') {
+                $rules['source_system'][] = Rule::exists('integration_partners', 'system_code');
+            }
+            if ($target !== 'penjualan') {
+                $rules['target_system'][] = Rule::exists('integration_partners', 'system_code');
+            }
         }
 
         return $request->validate($rules);
