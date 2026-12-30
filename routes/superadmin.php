@@ -6,6 +6,7 @@ use RealRashid\SweetAlert\Facades\Alert;
 use App\Http\Controllers\SuperAdmin\DashboardController;
 use App\Http\Controllers\SuperAdmin\DivisiController;
 use App\Http\Controllers\SuperAdmin\IntegrationPartnerController;
+use App\Http\Controllers\SuperAdmin\IntegrationHubConnectionController;
 
 
 /*
@@ -29,6 +30,11 @@ Route::group(['middleware' => ['auth:web', 'role:superAdmin'], 'prefix' => 'supe
     Route::put('/integrations/{integration}', [IntegrationPartnerController::class, 'update'])->name('superadmin.integrations.update');
     Route::post('/integrations/{integration}/regenerate-key', [IntegrationPartnerController::class, 'regenerateKey'])->name('superadmin.integrations.key');
     Route::post('/integrations/{integration}/test', [IntegrationPartnerController::class, 'testConnection'])->name('superadmin.integrations.test');
+
+    // Central Integration Hub connection matrix
+    Route::post('/integrations/connections', [IntegrationHubConnectionController::class, 'store'])->name('superadmin.integrations.connections.store');
+    Route::put('/integrations/connections/{connection}', [IntegrationHubConnectionController::class, 'update'])->name('superadmin.integrations.connections.update');
+    Route::delete('/integrations/connections/{connection}', [IntegrationHubConnectionController::class, 'destroy'])->name('superadmin.integrations.connections.destroy');
     Route::resource('/account', AccountController::class)->names('superadmin.account');
 
     //account
