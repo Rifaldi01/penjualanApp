@@ -234,7 +234,7 @@
                         <button class="btn btn-outline-danger btn-sm" type="submit"><i class="bx bx-key me-1"></i>Buat ulang API Key PenjualanApp</button>
                     </form>
                 </div>
-                <small class="text-muted d-block mt-2">API Key PenjualanApp disimpan dalam bentuk hash. Buat ulang key jika key lama hilang.</small>
+                <small class="text-muted d-block mt-2">API Key PenjualanApp tersimpan terenkripsi untuk ditampilkan kembali. Hash terpisah digunakan untuk autentikasi permintaan masuk.</small>
             </div>
         </div>
     </div>
