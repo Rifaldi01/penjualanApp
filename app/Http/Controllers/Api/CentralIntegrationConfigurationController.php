@@ -57,6 +57,8 @@ class CentralIntegrationConfigurationController extends Controller
             'last_connected_at' => now(),
             'last_heartbeat_at' => now(),
             'remote_config_version' => $appliedVersion,
+            'remote_app_version' => $data['app_version'] ?? $partner->remote_app_version,
+            'remote_health' => $data['health'] ?? 'unknown',
             'last_config_acknowledged_at' => $acknowledged ? now() : $partner->last_config_acknowledged_at,
             'enrollment_status' => !$partner->is_active ? 'inactive' : ($acknowledged ? 'active' : 'pending'),
         ])->save();
