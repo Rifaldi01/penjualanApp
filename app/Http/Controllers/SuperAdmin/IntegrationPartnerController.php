@@ -48,6 +48,8 @@ class IntegrationPartnerController extends Controller
             'remote_api_key' => $data['remote_api_key'] ?? null,
             'is_active' => (bool) ($data['is_active'] ?? false),
             'permissions' => $this->permissions($data),
+            'enrollment_status' => 'pending',
+            'last_config_published_at' => now(),
         ]);
 
         return redirect()->route('superadmin.integrations.index')
@@ -71,6 +73,9 @@ class IntegrationPartnerController extends Controller
             'base_url' => isset($data['base_url']) ? rtrim($data['base_url'], '/') : null,
             'is_active' => (bool) ($data['is_active'] ?? false),
             'permissions' => $this->permissions($data),
+            'central_config_version' => ((int) $integration->central_config_version) + 1,
+            'last_config_published_at' => now(),
+            'enrollment_status' => 'pending',
         ];
         if (!empty($data['remote_api_key'])) {
             $changes['remote_api_key'] = $data['remote_api_key'];
@@ -86,6 +91,9 @@ class IntegrationPartnerController extends Controller
         $integration->update([
             'api_key' => $plainKey,
             'api_key_hash' => hash('sha256', $plainKey),
+            'central_config_version' => ((int) $integration->central_config_version) + 1,
+            'last_config_published_at' => now(),
+            'enrollment_status' => 'pending',
         ]);
 
         return back()->with('new_integration_key', $plainKey)
