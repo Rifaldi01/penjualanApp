@@ -1,0 +1,87 @@
+<?php
+
+namespace App\\Http\\Controllers\\Api;
+
+use App\\Http\\Controllers\\Controller;
+use Illuminate\\Http\\JsonResponse;
+use Illuminate\\Http\\Request;
+
+class CentralIntegrationConfigurationController extends Controller
+{
+    public function show(Request $request): JsonResponse
+    {
+        $partner = $request->attributes->get('integration_partner');
+        abort_unless($partner, 403, 'Central configuration requires a registered application identity.');
+
+        return response()->json([
+            'hub' => 'penjualan',
+            'system_code' => $partner->system_code,
+            'active' => (bool) $partner->is_active,
+            'config_version' => (int) $partner->central_config_version,
+            'permissions' => $partner->permissions ?? [],
+            'published_at' => $partner->last_config_published_at?->toISOString(),
+            'server_time' => now()->toISOString(),
+        ]);
+    }
+
+    public function heartbeat(Request $request): JsonResponse
+    {
+        $partner = $request->attributes->get('integration_partner');
+        abort_unless($partner, 403, 'Central heartbeat requires a registered application identity.');
+
+        $data = $request->validate([
+            'applied_config_version' => ['nullable', 'integer', 'min:0'],
+            'app_version' => ['nullable', 'string', 'max:80'],
+            'health' => ['nullable', 'string', 'in:healthy,degraded'],
+        ]);
+
+        $appliedVersion = (int) ($data['applied_config_version'] ?? 0);
+        $acknowledged = $appliedVersion >= (int) $partner->central_config_version;
+
+        $partner->forceFill([
+            'last_connected_at' => now(),
+            'last_heartbeat_at' => now(),
+            'remote_config_version' => $appliedVersion,
+            'last_config_acknowledged_at' => $acknowledged ? now() : $partner->last_config_acknowledged_at,
+            'enrollment_status' => $acknowledged ? 'active' : 'pending',
+        ])->save();
+
+        return response()->json([
+            'accepted' => true,
+            'system_code' => $partner->system_code,
+            'central_config_version' => (int) $partner->central_config_version,
+            'applied_config_version' => $appliedVersion,
+            'configuration_current' => $acknowledged,
+            'server_time' => now()->toISOString(),
+        ]);
+    }
+
+    public function acknowledge(Request $request): JsonResponse
+    {
+        $partner = $request->attributes->get('integration_partner');
+        abort_unless($partner, 403, 'Central acknowledgement requires a registered application identity.');
+
+        $data = $request->validate([
+            'config_version' => ['required', 'integer', 'min:1'],
+        ]);
+
+        abort_unless(
+            (int) $data['config_version'] === (int) $partner->central_config_version,
+            409,
+            'Configuration version is no longer current.'
+        );
+
+        $partner->forceFill([
+            'remote_config_version' => (int) $data['config_version'],
+            'last_config_acknowledged_at' => now(),
+            'last_heartbeat_at' => now(),
+            'enrollment_status' => 'active',
+        ])->save();
+
+        return response()->json([
+            'accepted' => true,
+            'system_code' => $partner->system_code,
+            'config_version' => (int) $partner->central_config_version,
+        ]);
+    }
+}
