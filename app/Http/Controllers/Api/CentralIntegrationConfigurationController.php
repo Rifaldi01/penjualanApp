@@ -31,6 +31,7 @@ class CentralIntegrationConfigurationController extends Controller
             'hub' => 'penjualan',
             'system_code' => $partner->system_code,
             'active' => (bool) $partner->is_active,
+            'central_management_enabled' => (bool) $partner->central_management_enabled,
             'config_version' => (int) $partner->central_config_version,
             'permissions' => $partner->permissions ?? [],
             'connections' => $connections,
