@@ -38,7 +38,6 @@ class IntegrationPartnerController extends Controller
             'can_request_items' => ['nullable', 'boolean'],
             'can_provide_accessories' => ['nullable', 'boolean'],
             'can_provide_items' => ['nullable', 'boolean'],
-            'central_management_enabled' => ['nullable', 'boolean'],
         ]);
 
         $plainKey = 'pen_' . Str::random(64);
@@ -71,6 +70,7 @@ class IntegrationPartnerController extends Controller
             'can_request_items' => ['nullable', 'boolean'],
             'can_provide_accessories' => ['nullable', 'boolean'],
             'can_provide_items' => ['nullable', 'boolean'],
+            'central_management_enabled' => ['nullable', 'boolean'],
         ]);
 
         $changes = [
