@@ -211,6 +211,15 @@
                         <label class="form-label">Ganti API Key aplikasi tujuan <span class="text-muted">(kosongkan jika tidak berubah)</span></label>
                         <input type="password" name="remote_api_key" class="form-control" autocomplete="new-password" placeholder="API Key baru">
                     </div>
+                    <div class="col-12">
+                        <div class="alert alert-info py-2 mb-0">
+                            <label class="form-check mb-0">
+                                <input class="form-check-input" type="checkbox" name="central_management_enabled" value="1" @checked($partner->central_management_enabled)>
+                                <span class="form-check-label fw-semibold">Terapkan konfigurasi Central Integration Hub pada aplikasi ini</span>
+                            </label>
+                            <small class="d-block mt-1">Aktifkan hanya setelah seluruh koneksi aplikasi ini sudah diatur pada matriks pusat. Jika belum aktif, konfigurasi lokal lama tetap digunakan.</small>
+                        </div>
+                    </div>
                     <div class="col-12"><strong>Hak akses</strong></div>
                     @foreach(['request_accessories' => 'Boleh meminta Accessories', 'request_items' => 'Boleh meminta Item', 'provide_accessories' => 'Boleh menyediakan Accessories', 'provide_items' => 'Boleh menyediakan Item'] as $permission => $label)
                         <div class="col-md-6 col-xl-3"><label class="form-check"><input class="form-check-input" type="checkbox" name="can_{{ $permission }}" value="1" @checked(data_get($partner->permissions, $permission, false))><span class="form-check-label">{{ $label }}</span></label></div>
