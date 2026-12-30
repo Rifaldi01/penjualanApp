@@ -4,6 +4,7 @@ namespace App\Http\Controllers\SuperAdmin;
 
 use App\Http\Controllers\Controller;
 use App\Models\IntegrationPartner;
+use App\Models\IntegrationHubConnection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -21,6 +22,7 @@ class IntegrationPartnerController extends Controller
     {
         return view('superadmin.integrations.index', [
             'partners' => IntegrationPartner::orderBy('name')->get(),
+            'connections' => IntegrationHubConnection::orderBy('source_system')->orderBy('target_system')->get(),
             'systems' => self::SYSTEMS,
         ]);
     }
