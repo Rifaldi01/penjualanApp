@@ -62,6 +62,103 @@
     </div>
 </div>
 
+
+<div class="card border-0 shadow-sm mb-4">
+    <div class="card-body">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+            <div>
+                <h5 class="mb-1">Central Integration Hub · Matriks Koneksi</h5>
+                <p class="text-muted mb-0 small">Super Admin menentukan aplikasi sumber, aplikasi tujuan, URL, kredensial, dan hak akses. Konfigurasi hanya dikirim kepada aplikasi sumber yang terdaftar.</p>
+            </div>
+            <span class="badge bg-primary">Dikelola PenjualanApp</span>
+        </div>
+
+        <form method="POST" action="{{ route('superadmin.integrations.connections.store') }}" class="row g-3 border rounded p-3 mb-4">
+            @csrf
+            <div class="col-md-6 col-xl-3">
+                <label class="form-label">Aplikasi sumber (penerima konfigurasi)</label>
+                <select name="source_system" class="form-select" required>
+                    <option value="">Pilih sumber</option>
+                    @foreach($systems + ['penjualan' => 'PenjualanApp'] as $code => $name)
+                        <option value="{{ $code }}">{{ $name }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-md-6 col-xl-3">
+                <label class="form-label">Aplikasi tujuan</label>
+                <select name="target_system" class="form-select" required>
+                    <option value="">Pilih tujuan</option>
+                    @foreach($systems + ['penjualan' => 'PenjualanApp'] as $code => $name)
+                        <option value="{{ $code }}">{{ $name }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-md-6 col-xl-3">
+                <label class="form-label">Base URL tujuan</label>
+                <input type="url" name="target_base_url" class="form-control" placeholder="https://domain-aplikasi.com">
+            </div>
+            <div class="col-md-6 col-xl-3">
+                <label class="form-label">API Key aplikasi tujuan</label>
+                <input type="password" name="target_api_key" class="form-control" autocomplete="new-password" placeholder="API Key tujuan">
+            </div>
+            <div class="col-12"><strong class="small">Hak akses koneksi</strong></div>
+            @foreach(['can_request_accessories' => 'Meminta Accessories', 'can_request_items' => 'Meminta Item', 'can_provide_accessories' => 'Menyediakan Accessories', 'can_provide_items' => 'Menyediakan Item'] as $field => $label)
+                <div class="col-md-6 col-xl-3">
+                    <label class="form-check"><input class="form-check-input" type="checkbox" name="{{ $field }}" value="1"><span class="form-check-label">{{ $label }}</span></label>
+                </div>
+            @endforeach
+            <div class="col-12 d-flex justify-content-between align-items-center">
+                <label class="form-check mb-0"><input class="form-check-input" type="checkbox" name="is_active" value="1"><span class="form-check-label">Aktifkan koneksi</span></label>
+                <button class="btn btn-primary" type="submit"><i class="bx bx-plus-circle me-1"></i>Tambah koneksi pusat</button>
+            </div>
+        </form>
+
+        <h6 class="mb-3">Daftar koneksi terpusat</h6>
+        @forelse($connections as $connection)
+            <div class="border rounded p-3 mb-3">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div>
+                        <strong>{{ ($systems + ['penjualan' => 'PenjualanApp'])[$connection->source_system] ?? $connection->source_system }}</strong>
+                        <i class="bx bx-right-arrow-alt mx-1"></i>
+                        <strong>{{ ($systems + ['penjualan' => 'PenjualanApp'])[$connection->target_system] ?? $connection->target_system }}</strong>
+                        <div class="small text-muted">Versi konfigurasi v{{ $connection->config_version }} · Diperbarui {{ $connection->last_updated_by_hub_at?->format('d/m/Y H:i') ?? '-' }}</div>
+                    </div>
+                    <span class="badge {{ $connection->is_active ? 'bg-success' : 'bg-secondary' }}">{{ $connection->is_active ? 'Aktif' : 'Nonaktif' }}</span>
+                </div>
+                <form method="POST" action="{{ route('superadmin.integrations.connections.update', $connection) }}" class="row g-3">
+                    @csrf @method('PUT')
+                    <input type="hidden" name="source_system" value="{{ $connection->source_system }}">
+                    <input type="hidden" name="target_system" value="{{ $connection->target_system }}">
+                    <div class="col-md-6">
+                        <label class="form-label">Base URL tujuan</label>
+                        <input type="url" name="target_base_url" class="form-control" value="{{ $connection->target_base_url }}" placeholder="https://...">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label">Ganti API Key tujuan <span class="text-muted">(kosongkan jika tidak berubah)</span></label>
+                        <input type="password" name="target_api_key" class="form-control" autocomplete="new-password" placeholder="{{ filled($connection->target_api_key) ? 'API Key tersimpan terenkripsi' : 'API Key tujuan' }}">
+                    </div>
+                    <div class="col-12"><strong class="small">Hak akses</strong></div>
+                    @foreach(['request_accessories' => 'Meminta Accessories', 'request_items' => 'Meminta Item', 'provide_accessories' => 'Menyediakan Accessories', 'provide_items' => 'Menyediakan Item'] as $permission => $label)
+                        <div class="col-md-6 col-xl-3">
+                            <label class="form-check"><input class="form-check-input" type="checkbox" name="can_{{ $permission }}" value="1" @checked(data_get($connection->permissions, $permission, false))><span class="form-check-label">{{ $label }}</span></label>
+                        </div>
+                    @endforeach
+                    <div class="col-12 d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <label class="form-check mb-0"><input class="form-check-input" type="checkbox" name="is_active" value="1" @checked($connection->is_active)><span class="form-check-label">Koneksi aktif</span></label>
+                        <button class="btn btn-outline-primary btn-sm" type="submit">Simpan konfigurasi</button>
+                    </div>
+                </form>
+                <form method="POST" action="{{ route('superadmin.integrations.connections.destroy', $connection) }}" class="mt-2" onsubmit="return confirm('Nonaktifkan koneksi ini? Riwayat konfigurasi tetap disimpan.')">
+                    @csrf @method('DELETE')
+                    <button class="btn btn-outline-danger btn-sm" type="submit">Nonaktifkan koneksi</button>
+                </form>
+            </div>
+        @empty
+            <div class="text-muted small border rounded p-3">Belum ada koneksi di matriks pusat.</div>
+        @endforelse
+    </div>
+</div>
+
 <div class="row g-3">
 @forelse($partners as $partner)
     <div class="col-12">
