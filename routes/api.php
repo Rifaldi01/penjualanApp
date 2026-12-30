@@ -4,6 +4,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\manager\AccessoriesBalanceController;
 use App\Http\Controllers\Api\RentalIntegrationApiController;
+use App\Http\Controllers\Api\CentralIntegrationConfigurationController;
 
 Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
     return $request->user();
