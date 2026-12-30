@@ -20,4 +20,9 @@ Route::prefix('integration/v1')->middleware(['rental.integration', 'throttle:60,
     Route::post('/mappings', [RentalIntegrationApiController::class, 'storeMapping']);
     Route::post('/transfers', [RentalIntegrationApiController::class, 'storeTransfer']);
     Route::patch('/transfers/{uuid}/status', [RentalIntegrationApiController::class, 'updateStatus']);
+
+    // Central Integration Hub: authenticated partner configuration and health reporting.
+    Route::get('/hub/configuration', [CentralIntegrationConfigurationController::class, 'show']);
+    Route::post('/hub/heartbeat', [CentralIntegrationConfigurationController::class, 'heartbeat']);
+    Route::post('/hub/acknowledge', [CentralIntegrationConfigurationController::class, 'acknowledge']);
 });
