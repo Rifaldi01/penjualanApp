@@ -14,6 +14,11 @@ class IntegrationPartner extends Model
         'permissions' => 'array',
         'is_active' => 'boolean',
         'last_connected_at' => 'datetime',
+        'last_config_published_at' => 'datetime',
+        'last_config_acknowledged_at' => 'datetime',
+        'last_heartbeat_at' => 'datetime',
+        'central_config_version' => 'integer',
+        'remote_config_version' => 'integer',
     ];
 
     public function allows(string $permission): bool
