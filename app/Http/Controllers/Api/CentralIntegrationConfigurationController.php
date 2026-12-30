@@ -36,7 +36,7 @@ class CentralIntegrationConfigurationController extends Controller
             'connections' => $connections,
             'published_at' => $partner->last_config_published_at?->toISOString(),
             'server_time' => now()->toISOString(),
-        ]);
+        ])->header('Cache-Control', 'no-store, private');
     }
 
     public function heartbeat(Request $request): JsonResponse
@@ -51,14 +51,14 @@ class CentralIntegrationConfigurationController extends Controller
         ]);
 
         $appliedVersion = (int) ($data['applied_config_version'] ?? 0);
-        $acknowledged = $appliedVersion >= (int) $partner->central_config_version;
+        $acknowledged = $appliedVersion === (int) $partner->central_config_version;
 
         $partner->forceFill([
             'last_connected_at' => now(),
             'last_heartbeat_at' => now(),
             'remote_config_version' => $appliedVersion,
             'last_config_acknowledged_at' => $acknowledged ? now() : $partner->last_config_acknowledged_at,
-            'enrollment_status' => $acknowledged ? 'active' : 'pending',
+            'enrollment_status' => !$partner->is_active ? 'inactive' : ($acknowledged ? 'active' : 'pending'),
         ])->save();
 
         return response()->json([
@@ -90,7 +90,7 @@ class CentralIntegrationConfigurationController extends Controller
             'remote_config_version' => (int) $data['config_version'],
             'last_config_acknowledged_at' => now(),
             'last_heartbeat_at' => now(),
-            'enrollment_status' => 'active',
+            'enrollment_status' => $partner->is_active ? 'active' : 'inactive',
         ])->save();
 
         return response()->json([
