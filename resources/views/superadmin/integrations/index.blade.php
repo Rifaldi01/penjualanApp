@@ -221,6 +221,8 @@
                         <small class="text-muted">Versi konfigurasi pusat: v{{ $partner->central_config_version ?? 1 }} · Versi aplikasi: v{{ $partner->remote_config_version ?? 0 }}</small>
                         <span class="badge {{ ($partner->enrollment_status ?? 'legacy') === 'active' ? 'bg-success' : 'bg-warning text-dark' }}">{{ ucfirst($partner->enrollment_status ?? 'legacy') }}</span>
                         <small class="text-muted">Heartbeat: {{ $partner->last_heartbeat_at?->format('d/m/Y H:i') ?? 'Belum ada' }}</small>
+                        <small class="text-muted">Versi aplikasi: {{ $partner->remote_app_version ?: 'Belum dilaporkan' }}</small>
+                        <span class="badge {{ ($partner->remote_health ?? 'unknown') === 'healthy' ? 'bg-success' : (($partner->remote_health ?? 'unknown') === 'degraded' ? 'bg-warning text-dark' : 'bg-secondary') }}">Health: {{ ucfirst($partner->remote_health ?? 'unknown') }}</span>
                     </div>
                 </form>
                 <hr>
