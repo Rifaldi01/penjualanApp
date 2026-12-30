@@ -121,6 +121,9 @@
                     <div class="col-12 d-flex flex-wrap gap-2 align-items-center">
                         <button class="btn btn-primary btn-sm" type="submit">Simpan pengaturan</button>
                         <small class="text-muted">Terakhir terhubung: {{ $partner->last_connected_at?->format('d/m/Y H:i') ?? 'Belum pernah diuji' }}</small>
+                        <small class="text-muted">Versi konfigurasi pusat: v{{ $partner->central_config_version ?? 1 }} · Versi aplikasi: v{{ $partner->remote_config_version ?? 0 }}</small>
+                        <span class="badge {{ ($partner->enrollment_status ?? 'legacy') === 'active' ? 'bg-success' : 'bg-warning text-dark' }}">{{ ucfirst($partner->enrollment_status ?? 'legacy') }}</span>
+                        <small class="text-muted">Heartbeat: {{ $partner->last_heartbeat_at?->format('d/m/Y H:i') ?? 'Belum ada' }}</small>
                     </div>
                 </form>
                 <hr>
