@@ -73,9 +73,7 @@ class IntegrationHubConnectionController extends Controller
 
     private function validated(Request $request, ?IntegrationHubConnection $connection = null): array
     {
-        return $request->validate([
-            'source_system' => [$connection ? 'sometimes' : 'required', 'string', Rule::in(array_keys(self::SYSTEMS))],
-            'target_system' => [$connection ? 'sometimes' : 'required', 'string', Rule::in(array_keys(self::SYSTEMS)), Rule::notIn([$request->input('source_system', $connection?->source_system)])],
+        $rules = [
             'target_base_url' => ['nullable', 'url', 'max:500'],
             'target_api_key' => ['nullable', 'string', 'max:500'],
             'is_active' => ['nullable', 'boolean'],
@@ -83,7 +81,22 @@ class IntegrationHubConnectionController extends Controller
             'can_request_items' => ['nullable', 'boolean'],
             'can_provide_accessories' => ['nullable', 'boolean'],
             'can_provide_items' => ['nullable', 'boolean'],
-        ]);
+        ];
+
+        if (!$connection) {
+            $source = $request->input('source_system');
+            $rules['source_system'] = ['required', 'string', Rule::in(array_keys(self::SYSTEMS))];
+            $rules['target_system'] = [
+                'required',
+                'string',
+                Rule::in(array_keys(self::SYSTEMS)),
+                Rule::notIn([$source]),
+                Rule::unique('integration_hub_connections', 'target_system')
+                    ->where(fn ($query) => $query->where('source_system', $source)),
+            ];
+        }
+
+        return $request->validate($rules);
     }
 
     private function permissions(array $data): array
