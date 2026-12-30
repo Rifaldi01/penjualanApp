@@ -38,6 +38,7 @@ class IntegrationPartnerController extends Controller
             'can_request_items' => ['nullable', 'boolean'],
             'can_provide_accessories' => ['nullable', 'boolean'],
             'can_provide_items' => ['nullable', 'boolean'],
+            'central_management_enabled' => ['nullable', 'boolean'],
         ]);
 
         $plainKey = 'pen_' . Str::random(64);
@@ -51,6 +52,7 @@ class IntegrationPartnerController extends Controller
             'is_active' => (bool) ($data['is_active'] ?? false),
             'permissions' => $this->permissions($data),
             'enrollment_status' => 'pending',
+            'central_management_enabled' => false,
             'last_config_published_at' => now(),
         ]);
 
@@ -75,6 +77,7 @@ class IntegrationPartnerController extends Controller
             'base_url' => isset($data['base_url']) ? rtrim($data['base_url'], '/') : null,
             'is_active' => (bool) ($data['is_active'] ?? false),
             'permissions' => $this->permissions($data),
+            'central_management_enabled' => (bool) ($data['central_management_enabled'] ?? false),
             'central_config_version' => ((int) $integration->central_config_version) + 1,
             'last_config_published_at' => now(),
             'enrollment_status' => 'pending',
