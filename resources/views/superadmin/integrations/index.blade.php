@@ -1,12 +1,12 @@
 @extends('layouts.master')
 
-@section('title', 'Integrasi Antar Aplikasi')
-@section('breadcrumb', 'Integrasi Antar Aplikasi')
+@section('title', 'Pengaturan Koneksi API')
+@section('breadcrumb', 'Pengaturan Koneksi API')
 
 @section('content')
 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
     <div>
-        <h3 class="mb-1">Integrasi Antar Aplikasi</h3>
+        <h3 class="mb-1">Pengaturan Koneksi API</h3>
         <p class="text-muted mb-0">Kelola koneksi API PenjualanApp dengan aplikasi partner secara langsung.</p>
     </div>
 </div>
