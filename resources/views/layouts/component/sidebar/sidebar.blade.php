@@ -19,21 +19,22 @@
                     <div class="menu-title">Dashboard</div>
                 </a>
             </li>
+            <li class="menu-label">Integrasi Stok</li>
             <li>
                 <a href="javascript:;" class="has-arrow">
-                    <div class="parent-icon"><i class='bx bx-transfer-alt'></i></div>
+                    <div class="parent-icon"><i class='bx bx-transfer'></i></div>
                     <div class="menu-title">Transfer Stok Antar Aplikasi</div>
                 </a>
                 <ul>
                     <li>
                         <a href="{{ route('gudang.rental-integration.incoming') }}">
-                            <i class='bx bx-download'></i>
+                            <i class='bx bx-inbox'></i>
                             Permintaan Stok Masuk
                         </a>
                     </li>
                     <li>
                         <a href="{{ route('gudang.rental-integration.outgoing') }}">
-                            <i class='bx bx-upload'></i>
+                            <i class='bx bx-send'></i>
                             Permintaan Stok Keluar
                         </a>
                     </li>
@@ -132,21 +133,22 @@
                     <div class="menu-title">Dashboard</div>
                 </a>
             </li>
+            <li class="menu-label">Integrasi Stok</li>
             <li>
                 <a href="javascript:;" class="has-arrow">
-                    <div class="parent-icon"><i class='bx bx-transfer-alt'></i></div>
+                    <div class="parent-icon"><i class='bx bx-transfer'></i></div>
                     <div class="menu-title">Transfer Stok Antar Aplikasi</div>
                 </a>
                 <ul>
                     <li>
                         <a href="{{ route('gudang.rental-integration.incoming') }}">
-                            <i class='bx bx-download'></i>
+                            <i class='bx bx-inbox'></i>
                             Permintaan Stok Masuk
                         </a>
                     </li>
                     <li>
                         <a href="{{ route('gudang.rental-integration.outgoing') }}">
-                            <i class='bx bx-upload'></i>
+                            <i class='bx bx-send'></i>
                             Permintaan Stok Keluar
                         </a>
                     </li>
