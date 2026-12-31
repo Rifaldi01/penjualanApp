@@ -28,7 +28,7 @@
                 <ul>
                     <li>
                         <a href="{{ route('gudang.rental-integration.incoming') }}">
-                            <i class='bx bx-inbox'></i>
+                            <i class='bx bx-download'></i>
                             Permintaan Stok Masuk
                         </a>
                     </li>
@@ -142,7 +142,7 @@
                 <ul>
                     <li>
                         <a href="{{ route('gudang.rental-integration.incoming') }}">
-                            <i class='bx bx-inbox'></i>
+                            <i class='bx bx-download'></i>
                             Permintaan Stok Masuk
                         </a>
                     </li>
