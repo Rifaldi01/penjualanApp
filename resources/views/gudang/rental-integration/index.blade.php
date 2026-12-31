@@ -1,12 +1,12 @@
 @extends('layouts.master')
-@section('title', $direction === 'incoming' ? 'Permintaan dari Aplikasi Lain' : 'Permintaan ke Aplikasi Lain')
+@section('title', $direction === 'incoming' ? 'Permintaan Stok Masuk' : 'Permintaan Stok Keluar')
 @section('content')
 @php
     $isIncoming = $direction === 'incoming';
-    $pageTitle = $isIncoming ? 'Permintaan Barang dari Aplikasi Lain' : 'Permintaan Barang ke Aplikasi Lain';
+    $pageTitle = $isIncoming ? 'Permintaan Stok Masuk' : 'Permintaan Stok Keluar';
     $pageDescription = $isIncoming
-        ? 'Kelola permintaan barang yang dikirim oleh aplikasi partner ke divisi PenjualanApp.'
-        : 'Pantau permintaan barang yang diajukan PenjualanApp kepada aplikasi tujuan.';
+        ? 'Tinjau dan proses permintaan stok yang dikirim oleh aplikasi partner ke PenjualanApp.'
+        : 'Pantau permintaan stok yang dikirim PenjualanApp ke aplikasi partner, termasuk status persetujuan dan penerimaan.';
     $pendingCount = $transfers->where('status', 'pending')->count();
     $shippedCount = $transfers->where('status', 'shipped')->count();
     $returnCount = $transfers->whereIn('status', ['return_requested', 'return_accepted'])->count();
