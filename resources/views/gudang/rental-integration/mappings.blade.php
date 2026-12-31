@@ -1,5 +1,5 @@
 @extends('layouts.master')
-@section('title', 'Mapping Integrasi Stok')
+@section('title', 'Pemetaan Barang Antar Aplikasi')
 @section('content')
 <style>
 .mapping-page .mapping-hero{background:linear-gradient(120deg,#fff 0%,#f4f7ff 100%);border:1px solid #e8edf5;border-radius:16px;padding:24px}
@@ -17,7 +17,7 @@
     <div class="mapping-hero mb-4 d-flex flex-wrap justify-content-between align-items-center gap-3">
         <div>
             <div class="small text-uppercase fw-bold text-warning mb-2">Integrasi antar aplikasi</div>
-            <h3 class="fw-bold mb-1">Mapping Accessories</h3>
+            <h3 class="fw-bold mb-1">Pemetaan Accessories</h3>
             <p class="text-muted mb-0">Hubungkan barang PenjualanApp dengan barang pasangannya pada aplikasi tujuan.</p>
         </div>
         <a href="{{ route('gudang.rental-integration.index') }}" class="btn btn-outline-secondary"><i class="fas fa-arrow-left me-1"></i> Kembali</a>
