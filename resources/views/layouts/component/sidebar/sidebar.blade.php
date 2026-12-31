@@ -21,32 +21,32 @@
             </li>
             <li>
                 <a href="javascript:;" class="has-arrow">
-                    <div class="parent-icon"><i class='bx bx-transfer'></i></div>
-                    <div class="menu-title">Integrasi Rental</div>
+                    <div class="parent-icon"><i class='bx bx-transfer-alt'></i></div>
+                    <div class="menu-title">Transfer Stok Antar Aplikasi</div>
                 </a>
                 <ul>
                     <li>
                         <a href="{{ route('gudang.rental-integration.incoming') }}">
                             <i class='bx bx-download'></i>
-                            Permintaan dari Aplikasi Lain
+                            Permintaan Stok Masuk
                         </a>
                     </li>
                     <li>
                         <a href="{{ route('gudang.rental-integration.outgoing') }}">
                             <i class='bx bx-upload'></i>
-                            Permintaan ke Aplikasi Lain
+                            Permintaan Stok Keluar
                         </a>
                     </li>
                     <li>
                         <a href="{{ route('gudang.rental-integration.create') }}">
                             <i class='bx bx-plus-circle'></i>
-                            Buat Permintaan
+                            Buat Permintaan Stok
                         </a>
                     </li>
                     <li>
                         <a href="{{ route('gudang.rental-integration.mappings') }}">
                             <i class='bx bx-link'></i>
-                            Mapping Barang
+                            Pemetaan Barang
                         </a>
                     </li>
                 </ul>
@@ -134,32 +134,32 @@
             </li>
             <li>
                 <a href="javascript:;" class="has-arrow">
-                    <div class="parent-icon"><i class='bx bx-transfer'></i></div>
-                    <div class="menu-title">Integrasi Rental</div>
+                    <div class="parent-icon"><i class='bx bx-transfer-alt'></i></div>
+                    <div class="menu-title">Transfer Stok Antar Aplikasi</div>
                 </a>
                 <ul>
                     <li>
                         <a href="{{ route('gudang.rental-integration.incoming') }}">
                             <i class='bx bx-download'></i>
-                            Permintaan dari Aplikasi Lain
+                            Permintaan Stok Masuk
                         </a>
                     </li>
                     <li>
                         <a href="{{ route('gudang.rental-integration.outgoing') }}">
                             <i class='bx bx-upload'></i>
-                            Permintaan ke Aplikasi Lain
+                            Permintaan Stok Keluar
                         </a>
                     </li>
                     <li>
                         <a href="{{ route('gudang.rental-integration.create') }}">
                             <i class='bx bx-plus-circle'></i>
-                            Buat Permintaan
+                            Buat Permintaan Stok
                         </a>
                     </li>
                     <li>
                         <a href="{{ route('gudang.rental-integration.mappings') }}">
                             <i class='bx bx-link'></i>
-                            Mapping Barang
+                            Pemetaan Barang
                         </a>
                     </li>
                 </ul>
