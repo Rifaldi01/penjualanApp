@@ -30,12 +30,20 @@ class RentalIntegrationTransfer extends Model
             }
 
             \Illuminate\Support\Facades\DB::afterCommit(function () use ($transfer, $divisionId) {
+                try {
                 event(new \App\Events\RentalIntegrationTransferUpdated(
                     (int) $transfer->id,
                     $divisionId,
                     (string) $transfer->direction,
                     (string) $transfer->status
                 ));
+            } catch (\Throwable $exception) {
+                \Illuminate\Support\Facades\Log::error('Broadcast event gagal; proses Web Push tetap dilanjutkan.', [
+                    'transfer_id' => $transfer->id,
+                    'transfer_uuid' => $transfer->transfer_uuid,
+                    'error' => $exception->getMessage(),
+                ]);
+            }
             });
         });
 
@@ -50,12 +58,20 @@ class RentalIntegrationTransfer extends Model
             }
 
             \Illuminate\Support\Facades\DB::afterCommit(function () use ($transfer, $divisionId) {
+                try {
                 event(new \App\Events\RentalIntegrationTransferUpdated(
                     (int) $transfer->id,
                     $divisionId,
                     (string) $transfer->direction,
                     (string) $transfer->status
                 ));
+            } catch (\Throwable $exception) {
+                \Illuminate\Support\Facades\Log::error('Broadcast event gagal; proses Web Push tetap dilanjutkan.', [
+                    'transfer_id' => $transfer->id,
+                    'transfer_uuid' => $transfer->transfer_uuid,
+                    'error' => $exception->getMessage(),
+                ]);
+            }
             });
         });
         static::created(function (self $transfer) {
