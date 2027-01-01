@@ -81,28 +81,53 @@ class RentalIntegrationTransfer extends Model
             }
 
             \Illuminate\Support\Facades\DB::afterCommit(function () use ($transfer) {
-                if ($transfer->direction === 'incoming' && $transfer->status === 'return_requested' && $transfer->source_division_id) {
+                $messages = [
+                    'pending' => ['Permintaan barang diterima', 'Aplikasi tujuan telah menerima permintaan barang.'],
+                    'approved' => ['Permintaan barang disetujui', 'Permintaan barang telah disetujui.'],
+                    'rejected' => ['Permintaan barang ditolak', 'Permintaan barang telah ditolak.'],
+                    'preparing' => ['Barang sedang disiapkan', 'Permintaan barang sedang diproses oleh gudang.'],
+                    'shipped' => ['Barang telah dikirim', 'Barang untuk permintaan ini telah dikirim.'],
+                    'received' => ['Barang telah diterima', 'Penerimaan barang telah dikonfirmasi.'],
+                    'return_requested' => ['Permintaan retur diajukan', 'Ada perubahan status pengajuan retur barang.'],
+                    'return_accepted' => ['Permintaan retur disetujui', 'Pengajuan retur barang telah disetujui.'],
+                    'returned' => ['Retur barang selesai', 'Proses retur barang telah selesai.'],
+                    'cancelled' => ['Permintaan dibatalkan', 'Permintaan barang ini telah dibatalkan.'],
+                ][$transfer->status] ?? null;
+
+                if (!$messages) {
+                    return;
+                }
+
+                $partnerCode = $transfer->direction === 'incoming'
+                    ? (string) $transfer->requester_system
+                    : (string) $transfer->provider_system;
+                $partnerName = IntegrationPartner::where('system_code', $partnerCode)->value('name') ?: $partnerCode;
+                $title = $messages[0];
+                $body = $messages[1].' Partner: '.$partnerName.'.';
+
+                if ($transfer->direction === 'incoming') {
+                    if (!$transfer->source_division_id) {
+                        return;
+                    }
+
                     \App\Support\RentalIntegrationPush::send(
                         \App\Models\User::role('gudang')
                             ->where('divisi_id', $transfer->source_division_id)->get(),
-                        'Permintaan retur dari Rental',
-                        'Ada pengajuan retur barang dari '.(IntegrationPartner::where('system_code', $transfer->requester_system)->value('name') ?: $transfer->requester_system).'.',
+                        $title,
+                        $body,
                         route('gudang.rental-integration.index'),
-                        'sales-rental-return-'.$transfer->transfer_uuid
+                        'sales-rental-transfer-'.$transfer->transfer_uuid.'-'.$transfer->status
                     );
                     return;
                 }
 
-                if ($transfer->direction === 'outgoing' && in_array($transfer->status, ['shipped', 'rejected'], true) && $transfer->requested_by) {
-                    $approved = $transfer->status === 'shipped';
+                if ($transfer->requested_by) {
                     \App\Support\RentalIntegrationPush::send(
                         \App\Models\User::whereKey($transfer->requested_by)->get(),
-                        $approved ? 'Permintaan barang disetujui' : 'Permintaan barang ditolak',
-                        $approved
-                            ? 'Permintaan barang Anda telah disetujui oleh '.(IntegrationPartner::where('system_code', $transfer->provider_system)->value('name') ?: $transfer->provider_system).'.'
-                            : 'Permintaan barang Anda ditolak oleh '.(IntegrationPartner::where('system_code', $transfer->provider_system)->value('name') ?: $transfer->provider_system).'.',
+                        $title,
+                        $body,
                         route('gudang.rental-integration.index'),
-                        'sales-rental-result-'.$transfer->transfer_uuid
+                        'sales-rental-result-'.$transfer->transfer_uuid.'-'.$transfer->status
                     );
                 }
             });
