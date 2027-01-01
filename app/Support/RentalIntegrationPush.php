@@ -3,7 +3,7 @@
 namespace App\Support;
 
 use App\Models\User;
-use App\Notifications\${className === "IntegrationPush" ? "IntegrationPushNotification" : "RentalIntegrationPushNotification"};
+use App\Notifications\RentalIntegrationPushNotification;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
