@@ -31,10 +31,31 @@ class RentalIntegrationPush
 
         foreach ($recipients as $recipient) {
             try {
+                $subscriptionCount = $recipient->pushSubscriptions()->count();
+
+                if ($subscriptionCount === 0) {
+                    Log::warning('Web Push dilewati karena user belum memiliki subscription aktif.', [
+                        'user_id' => $recipient->getKey(),
+                        'tag' => $tag,
+                    ]);
+                    continue;
+                }
+
+                Log::info('Memulai pengiriman Web Push.', [
+                    'user_id' => $recipient->getKey(),
+                    'subscription_count' => $subscriptionCount,
+                    'tag' => $tag,
+                ]);
+
                 Notification::send(
                     $recipient,
                     new RentalIntegrationPushNotification($title, $message, $url, $tag)
                 );
+
+                Log::info('Web Push selesai diproses oleh notification channel.', [
+                    'user_id' => $recipient->getKey(),
+                    'tag' => $tag,
+                ]);
             } catch (\Throwable $exception) {
                 Log::error('Pengiriman Web Push gagal untuk salah satu penerima.', [
                     'user_id' => $recipient->getKey(),
